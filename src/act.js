@@ -36,7 +36,7 @@ const CSS = `
 const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 export { bn };
 
-export function createAct({ back, sfx, buttons = [], stick = true, help = '', map = false, bg = '#87c8f0', fog = [40, 140] }) {
+export function createAct({ back, sfx, buttons = [], stick = true, help = '', map = false, bg = '#87c8f0', fog = [40, 140], hold = false }) {
   if (!document.getElementById('act-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'act-css', textContent: CSS }));
   const el = document.createElement('div'); el.id = 'act';
   el.innerHTML = `<canvas class="view"></canvas><div class="a-hud"></div><button class="a-back" aria-label="মেনুতে ফিরে যাও"><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></svg></button><div class="a-toast"></div><div class="a-mid"></div>${stick ? '<div class="a-stick"><i></i></div>' : ''}<div class="a-btns"></div>${help ? `<div class="a-help">${help}</div>` : ''}${map ? '<canvas class="a-map" width="300" height="300"></canvas>' : ''}`;
@@ -95,12 +95,12 @@ export function createAct({ back, sfx, buttons = [], stick = true, help = '', ma
   }
   // ---- loop
   let raf = 0, last = 0, T = 0, tick = null, live = true, paused = false;
-  const frame = now => { raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (paused) return; T += dt; tick?.(dt, T); input.pressed = {}; input.swipe = null; draw(dt); };
+  const frame = now => { raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (paused) return; T += dt; tick?.(dt, T); input.pressed = {}; input.swipe = null; if (!hold) draw(dt); };
   raf = requestAnimationFrame(frame);
   const vis = () => { paused = document.hidden; last = 0; }; document.addEventListener('visibilitychange', vis);
   const wait = ms => new Promise(r => setTimeout(r, ms));
   function stop() { if (!live) return; live = false; cancelAnimationFrame(raf); removeEventListener('resize', resize); removeEventListener('keydown', onKey); removeEventListener('keyup', offKey); removeEventListener('blur', blur); document.removeEventListener('visibilitychange', vis); renderer.dispose(); scene.traverse(o => { o.geometry?.dispose?.(); }); el.remove(); }
-  return { el, renderer, scene, camera, sun, hemi, input, hud, toast, big, countdown, result, setButtons, wait, stop, map: map ? $('.a-map') : null, loop: f => { tick = f; }, setRender: (f, onSize) => { draw = f; sized = onSize || (() => {}); resize(); }, get live() { return live; }, get time() { return T; } };
+  return { el, renderer, scene, camera, sun, hemi, input, hud, toast, big, countdown, result, setButtons, wait, stop, map: map ? $('.a-map') : null, loop: f => { tick = f; }, reveal() { hold = false; last = 0; }, setRender: (f, onSize) => { draw = f; sized = onSize || (() => {}); resize(); }, get live() { return live; }, get time() { return T; } };
 }
 // keyboard + joystick direction: x right, y forward, each -1..1
 export function dir(input) { const k = input.keys; let x = input.x, y = input.y; if (k.has('a') || k.has('arrowleft')) x = -1; if (k.has('d') || k.has('arrowright')) x = 1; if (k.has('w') || k.has('arrowup')) y = 1; if (k.has('s') || k.has('arrowdown')) y = -1; return { x, y }; }
