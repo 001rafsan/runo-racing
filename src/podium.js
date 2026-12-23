@@ -1,0 +1,34 @@
+// After the flag: the first three on the podium in front of the full stand, with trophies, spray and confetti.
+import * as THREE from 'three';
+import { hero } from './hero.js';
+import { paint, rand } from './real.js';
+const { PI, sin, cos, random } = Math, FONT = '"Lilita One",Impact,"Anek Bangla",sans-serif';
+const std = (c, r = .6, m = 0, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o });
+
+export function podium(scene, T, { S = -12 } = {}) {
+  const p0 = T.pose((S + T.L) / T.ds, 0), y0 = T.Y[0] + .03, G = new THREE.Group(); G.position.set(p0.x, y0, p0.z); G.rotation.y = -PI / 2; G.visible = false; scene.add(G); // the stage looks back along the grid, with the sun on it
+  const add = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; G.add(o); return o; };
+  add(new THREE.BoxGeometry(8.4, .30, 4.2), std('#1a1b21', .5), 0, .15, 0); add(new THREE.BoxGeometry(8.2, .02, 4.0), std('#7d0a1c', .95), 0, .31, 0);
+  const back = paint(1536, 720, (g, w, h) => { g.fillStyle = '#c4142f'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; const L = [['RUNO', '#fff'], ['NO MERCY', '#ffd84a'], ['WILD +4', '#fff'], ['GRAND PRIX', '#ffd84a']]; g.font = `400 58px ${FONT}`; for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const [s, c] = L[(i + j * 2 + (i >> 1)) % 4]; g.globalAlpha = .92; g.fillStyle = c; g.fillText(s, 154 + j * 307, 262 + i * 98, 270); } g.globalAlpha = 1; g.fillStyle = '#17171b'; g.fillRect(0, 0, w, 196); g.fillStyle = '#ffd84a'; g.fillRect(0, 196, w, 10); g.fillStyle = '#fff'; g.font = `400 150px ${FONT}`; g.fillText('RUNO GRAND PRIX', w / 2, 104, w - 80); });
+  add(new THREE.BoxGeometry(8.2, 3.85, .16), [std('#22252b'), std('#22252b'), std('#22252b'), std('#22252b'), std('#ffffff', .6, 0, { map: back }), std('#22252b')], 0, 3.15, -1.95); for (const x of [-4.2, 4.2]) add(new THREE.CylinderGeometry(.09, .09, 5.2, 10), std('#c9ced4', .35, .8), x, 2.6, -1.95); add(new THREE.CylinderGeometry(.07, .07, 8.6, 10).rotateZ(PI / 2), std('#c9ced4', .35, .8), 0, 5.1, -1.95);
+  const H = [1.18, .84, .60], X = [0, -2.25, 2.25], face = X.map(() => paint(512, 384, () => {})), blocks = X.map((x, i) => add(new THREE.BoxGeometry(2.1, H[i], 1.7), [std('#24262e', .5), std('#24262e', .5), std('#3a3d47', .8), std('#24262e'), std('#ffffff', .5, 0, { map: face[i] }), std('#24262e')], x, .3 + H[i] / 2, -.35)); void blocks;
+  // trophies: turned metal
+  const cup = new THREE.LatheGeometry([[0, 0], [.13, 0], [.13, .05], [.05, .08], [.035, .20], [.05, .24], [.12, .30], [.165, .42], [.175, .56], [.16, .56], [.14, .42], [.04, .30], [0, .30]].map(([a, b]) => new THREE.Vector2(a, b)), 28), ear = new THREE.TorusGeometry(.075, .014, 8, 18, PI * 1.3), cups = ['#ffcf4d', '#d8dee6', '#d08a4c'].map((c, i) => { const g = new THREE.Group(), m = std(c, .22, 1, { side: THREE.DoubleSide, envMapIntensity: 1.4 }), k = new THREE.Mesh(cup, m); k.castShadow = true; g.add(k); for (const s of [-1, 1]) { const e = new THREE.Mesh(ear, m); e.position.set(s * .17, .44, 0); e.rotation.z = s > 0 ? -PI * .65 : PI * .35; g.add(e); } g.scale.setScalar(i ? .95 : 1.25); G.add(g); return g; });
+  // paper from the sky
+  const N = 240, conf = new THREE.InstancedMesh(new THREE.PlaneGeometry(.10, .06), std('#ffffff', .6, 0, { side: THREE.DoubleSide }), N), R = rand(3), bits = [], m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), v3 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), col = new THREE.Color(); conf.frustumCulled = false; for (let i = 0; i < N; i++) { bits.push({ x: (R() - .5) * 13, y: R() * 9, z: (R() - .35) * 9, a: R() * 6, w: 2 + R() * 6, v: .8 + R() * .9, r: R() * 6 }); conf.setColorAt(i, col.set(['#ffd84a', '#e5233a', '#1f78e0', '#1a9c48', '#ffffff', '#b66bf0'][i % 6])); } G.add(conf);
+  let men = []; const suit = (g, t) => { // the RUNO characters in their team's overalls, lit like everything else here
+    const u = g.userData, body = u.torso.children[0].material.color.getHex(), legs = u.legs[0].children[0].material.color.getHex(), out = []; g.traverse(o => { if (!o.isMesh) return; if (o.material.side === THREE.BackSide) { out.push(o); return; } if (o.material.isMeshToonMaterial) { const h = o.material.color.getHex(); o.material = std(h === body ? t.a : h === legs ? t.b : '#' + o.material.color.getHexString(), h === body || h === legs ? .8 : .5, 0, { side: o.material.side }); } o.castShadow = o !== u.blob; }); out.forEach(o => o.removeFromParent()); u.blob.visible = false;
+    if (t.id === 'runo') { u.head.clear(); const add_ = (geo, m) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; u.head.add(o); }; add_(new THREE.SphereGeometry(.42, 32, 24), std('#c4142f', .2)); add_(new THREE.SphereGeometry(.427, 32, 12, PI / 2 - 1.15, 2.3, 1.12, .62), std('#0a0a12', .05, .4)); add_(new THREE.SphereGeometry(.424, 12, 16, PI / 2 - .14, .28, 0, 1.06), std('#ffd84a', .25)); } return g; };
+  const place = ['১', '২', '৩'];
+  return {
+    // where the first two cars stand: to the side, towards the camera, turned
+    G, parks: [[6.5, 1.9, .50], [-6.5, 1.9, -.50]], x: p0.x, z: p0.z, y: y0,
+    // first, second and third
+    show(top) { this.hide(); men = top.map((t, i) => { const g = suit(hero(CHAR(t), { scale: 1.16 }), t); g.position.set(X[i], .3 + H[i], -.30); G.add(g); face[i].redraw((c, w, h) => { c.fillStyle = i ? '#eceef1' : '#ffd84a'; c.fillRect(0, 0, w, h); c.fillStyle = t.a; c.fillRect(0, h - 104, w, 104); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#17171b'; c.font = '800 250px "Anek Bangla",sans-serif'; c.fillText(place[i], w / 2, 158); c.fillStyle = t.ink; c.font = '700 74px "Anek Bangla",sans-serif'; c.fillText(t.driver, w / 2, h - 48, w - 30); }); return g; }); cups.forEach((c, i) => { c.visible = i < top.length; }); G.visible = true; },
+    hide() { men.forEach(g => { g.removeFromParent(); g.traverse(o => o.geometry?.dispose?.()); }); men = []; G.visible = false; },
+    tick(dt, t, fx) { if (!G.visible) return; men.forEach((g, i) => { g.pose('win', t * (.62 + i * .05) + i * .7, 1); g.rotation.y = sin(t * 1.1 + i * 2) * .22; const u = g.userData, y = u.rig.position.y * 1.16; cups[i].position.set(X[i] + sin(g.rotation.y) * .1, .3 + H[i] + 1.78 + y, -.22); cups[i].rotation.y = t * .8 + i; if (t > 1.4 && random() < dt * 16) { const a = (i - 1) * .5 + sin(t * 3 + i) * .7; fx.puff('smoke', this.x - 1.1, this.y + .3 + H[i] + 1.5, this.z + X[i], -3.4 * cos(a), 3.6 + random() * 2, 3.4 * sin(a), .55); } });
+      bits.forEach((b, i) => { b.y -= b.v * dt; b.a += b.w * dt; b.x += sin(t * 1.3 + b.r) * dt * .5; if (b.y < .02) b.y += 9; conf.setMatrixAt(i, m4.compose(v3.set(b.x, b.y, b.z), q4.setFromEuler(e4.set(b.a, b.r, b.a * .7)), one)); }); conf.instanceMatrix.needsUpdate = true; },
+  };
+  function CHAR(t) { return t.id === 'runo' ? 'shark' : t.id; }
+}
+
