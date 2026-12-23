@@ -30,7 +30,7 @@ const CSS = `
 #act .a-card button { padding: 12px 22px; border-radius: 999px; border: 0; font: 700 18px/1 "Anek Bangla",sans-serif; cursor: pointer; background: #ffffff1a; color: #fff; box-shadow: inset 0 0 0 1px #ffffff33; }
 #act .a-card button.main { background: #fff; color: #17161a; }
 #act .a-map { position: absolute; right: 14px; top: 84px; width: 150px; height: 150px; border-radius: 14px; background: #0a0810cc; box-shadow: inset 0 0 0 2px #ffffff22; z-index: 2; }
-@media (max-aspect-ratio: 9/10) { #act .a-map { width: 110px; height: 110px; top: 136px; } #act .a-help { white-space: normal; text-align: center; width: max-content; max-width: 86vw; bottom: 200px; } #act .a-hud b { font-size: 16px; padding: 5px 10px; } }
+@media (max-aspect-ratio: 9/10) { #act .a-map { width: 110px; height: 110px; top: 136px; } #act .a-help { white-space: normal; text-align: center; width: max-content; max-width: 86vw; bottom: 260px; } #act .a-hud b { font-size: 16px; padding: 5px 10px; } #act .a-toast { white-space: normal; text-align: center; width: max-content; max-width: 88vw; top: 130px; } }
 @media (hover: hover) and (pointer: fine) { #act .a-stick, #act .a-btns { display: none; } }
 `;
 const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);

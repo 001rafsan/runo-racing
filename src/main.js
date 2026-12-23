@@ -242,6 +242,7 @@ addEventListener('pointerdown', sfx.unlock); addEventListener('keydown', sfx.unl
 addEventListener('keydown', e => {
   if (!playing() || document.querySelector('dialog[open]') || e.target.closest?.('input,textarea') || e.target.closest?.('button,.target') && (e.key === 'Enter' || e.key === ' ')) return;
   const k = e.key.toLowerCase();
+  if (action) { if (k === 'escape') goBack(); return; } // the action game reads its own keys
   if (k === 'enter' || k === ' ') { e.preventDefault(); if (canRoll()) rollNow(); else { const b = (play.buttons(G, me, true) || []).find(x => !x.off && !x.run); if (b && myTurn()) choose(b.a); } }
   else if (myTurn() && play.key) { const a = play.key(G, me, k); if (a) choose(a); }
   else if (k === 'escape') goBack();
