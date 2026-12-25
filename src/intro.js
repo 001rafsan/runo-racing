@@ -126,7 +126,7 @@ export function createIntro({ S, mode, show: film = null, rules: rules0 = 'class
     const b = portalBox || (portalBox = portal.getBoundingClientRect()), q = S.slots[MODES[m].seats[shot]] || S.slots[0], size = q.h * 1.13;
     S.view(q.x, q.y - q.h * .49, b.width * 1.12 / (size * L.k), b.left + b.width / 2 - W / 2, b.top + b.height / 2 - H / 2, now ? 0 : 5);
   }
-  let leaving = false;
+  let leaving = false, changing = false, wanted = false;
   function heading() {
     if (show) { $('next-number').textContent = ''; $('next-name').textContent = show.info(m).name; if (ready) replay(root, 'caption'); return; }
     const seat = MODES[m].seats[shot]; $('next-number').textContent = `[0${seat}]`; $('next-name').textContent = names()[seat]; if (ready) replay(root, 'caption');
@@ -149,12 +149,12 @@ export function createIntro({ S, mode, show: film = null, rules: rules0 = 'class
 
   // a new table size slides the text up (bigger table) or down (smaller); a new rule set flips the whole look
   async function change(n, r, dir) {
-    if (busy || (n === m && r === rules)) return; busy = true; toX = toY = 0; root.dataset.dir = dir; sound.special(); root.classList.remove('content-revealing', 'mask-revealing', 'caption'); root.classList.add('is-leaving-mode');
+    if (busy || (n === m && r === rules)) return; busy = changing = true; toX = toY = 0; root.dataset.dir = dir; sound.special(); root.classList.remove('content-revealing', 'mask-revealing', 'caption'); root.classList.add('is-leaving-mode');
     if (r !== rules) { replay(root, 'rules-flip'); replay($('rules-switch'), 'flip'); } else root.classList.remove('rules-flip');
     await animate(v => { maskScale = 1 - v; rush = v * (r !== rules ? .9 : .5); }, 480);
     if (r !== rules) { rules = r; deck = deckOf(r); for (const c of cards) c.face = Math.floor(R() * 10); onRules?.(r); }
     m = n; from = to; to = light(n); fade = 0; render(true); aim(true); root.classList.remove('is-leaving-mode');
-    const open_ = revealMask(); animate(v => { rush = .5 * (1 - v); }, 900); await wait(100); revealContent(); await open_; busy = false;
+    const open_ = revealMask(); animate(v => { rush = .5 * (1 - v); }, 900); await wait(100); revealContent(); await open_; busy = changing = false; if (wanted) { wanted = false; play(); }
   }
   const choose = n => change(n, rules, n > m ? 'up' : 'down');
   const setRules = r => change(m, r, r === VARIANTS[1] ? 'up' : 'down');
@@ -175,6 +175,7 @@ export function createIntro({ S, mode, show: film = null, rules: rules0 = 'class
     await animate(v => { expansion = 1 - v; rush = Math.sin(v * PI); }, ms); rush = 0; expansion = 0; root.classList.remove('is-transitioning'); replay(root, 'mask-revealing'); revealContent(); busy = false; shotAt = performance.now();
   }
   async function play(n) { // n: match length of an online game
+    if (busy && open && changing && n == null) wanted = true; // pressed while the menu was still changing: goes in right after
     if (busy || !open) return false; busy = true; if (n && MODES[n] && n !== m) { m = n; render(); }
     leaving = true; onPlay(m); await expand(); if (!show) replay($('flash'), 'go'); (sound.gameOpen || sound.boom)(); S.home(0); onArrive(m); return true;
   }

@@ -434,7 +434,7 @@ fit(); label();
 if (import.meta.env.DEV) window.__game = { get G() { return G; }, get me() { return me; }, get busy() { return busy || menu.open; }, get online() { return online; }, S, L, menu, login, rooms, net, think, choose: a => choose(a), get input() { return !!input; } };
 // a 3D game's big files start coming as soon as the page itself has arrived
 if (ACTION.early && !navigator.connection?.saveData) { if (document.readyState === 'complete') ACTION.early(cfg.mode); else addEventListener('load', () => ACTION.early(cfg.mode), { once: true }); }
-await menu.preload(p => S.prewarm(p)); if (ACTION.show && menu.open) S.pause(true); // audio starts suspended; the first click resumes it
+await menu.preload(ACTION.show ? p => p(1) : p => S.prewarm(p)); if (ACTION.show && menu.open) S.pause(true); // audio starts suspended; the first click resumes it
 // Every page has its own address: /play, /login, /profile, /rules, /settings, /room, /join. The bar follows what is on screen.
 const DIALOG_PATH = { 'd-rules': '/rules', 'd-set': '/settings', 'd-voice': '/voice', 'd-leave': '/play' };
 function pagePath() {
@@ -446,7 +446,7 @@ const fullPath = p => (p === '/' ? (BASE || '') + '/' : BASE + p);
 function syncUrl() { const p = fullPath(pagePath()); if (location.pathname !== p) history.replaceState(history.state, '', p + location.search); }
 const rawPath = location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : location.pathname;
 const opening = rawPath.replace(/\/+$/, '') || '/';
-ready(); setTimeout(() => login.warm(), 400); if (!navigator.connection?.saveData) setTimeout(() => ACTION.preload?.(menu.size), 2500); history.replaceState(null, '', fullPath('/') + location.search); history.pushState({ menu: 1 }, '');
+ready(); if (!ACTION.show) setTimeout(() => login.warm(), 400); if (!navigator.connection?.saveData) setTimeout(() => ACTION.preload?.(menu.size), 2500); history.replaceState(null, '', fullPath('/') + location.search); history.pushState({ menu: 1 }, '');
 setInterval(syncUrl, 250); addEventListener('popstate', () => setTimeout(syncUrl, 0));
 async function enterPlay() {
   const saved = loadSavedGame();
