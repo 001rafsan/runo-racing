@@ -9,7 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 // the game's own pictures live in src/real/, so the build gives them names that change with their content (safe to cache for good)
 const FILES = import.meta.glob('./real/*', { query: '?url', import: 'default', eager: true });
 export const asset = f => FILES['./real/' + f];
-const low = () => /[?&]low\b/.test(location.search) || localStorage.getItem('runo-low') === '1';
+export const low = () => /[?&]low\b/.test(location.search) || localStorage.getItem('runo-low') === '1';
 
 // A: the frame from createAct. Returns { touch, fps(), quality } and takes over drawing
 export function film(A, { exposure = 1, bloom = [.35, .5, .9], bloomScale = 1, shadow = 2048, samples = 4, goal = 25 } = {}) {

@@ -187,7 +187,7 @@ export function createIntro({ S, mode, show: film = null, rules: rules0 = 'class
     beforeExpand?.();
     await expand(1000); done();
   }
-  async function home(onClosed) { document.body.classList.remove('login-on'); await shrink(850); await animate(v => { maskScale = 1 - v; }, 260); onClosed?.(); S.world(null); if (show) { show.open(); S.pause(true); } render(); aim(true); await revealMask(); }
+  async function home(onClosed) { document.body.classList.remove('login-on'); await shrink(850); await animate(v => { maskScale = 1 - v; }, 260); onClosed?.(); S.world(null); if (show) { show.open(); S.pause(true, true); } render(); aim(true); await revealMask(); }
 
   // ---- pointer
   const mouse = { x: -200, y: -200, on: false }, orbit = { x: -200, y: -200 };

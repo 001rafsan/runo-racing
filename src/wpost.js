@@ -1,0 +1,60 @@
+// The picture of the wild drives on a computer. The world is drawn into a compact HDR picture of adjustable size; one last
+// pass brings it to the full size of the screen: sharp upscaling, glow of bright things, pull of speed, film tones.
+import * as THREE from 'three';
+const HDR = { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+const VS = 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }';
+export function picture(A, { exposure = 1, bloom = [.2, 1, 1], samples = 2, goal = 20.5, low = .8, shadow = 2048 } = {}) {
+  const r = A.renderer, top = Math.min(devicePixelRatio, 1.75), res = new THREE.Vector2(1, 1); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = exposure; r.shadowMap.type = THREE.PCFShadowMap; A.sun.shadow.mapSize.setScalar(shadow);
+  const rt = new THREE.WebGLRenderTarget(4, 4, { ...HDR, depthBuffer: true, samples }), N = 4, dn = Array.from({ length: N }, () => new THREE.WebGLRenderTarget(4, 4, HDR)), up = Array.from({ length: N - 1 }, () => new THREE.WebGLRenderTarget(4, 4, HDR));
+  const cam = new THREE.Camera(), S = new THREE.Scene(), tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2)); const quad = new THREE.Mesh(tri); quad.frustumCulled = false; S.add(quad);
+  const mat = (u, f, o = {}) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: f, depthTest: false, depthWrite: false, toneMapped: false, ...o });
+  const on = { value: new THREE.Vector2(1, 1) }; // the part of the picture in use
+  const first = mat({ p: { value: null }, d: { value: new THREE.Vector2() }, th: { value: bloom[2] }, on }, 'uniform sampler2D p; uniform vec2 d,on; uniform float th; varying vec2 u; vec3 g(vec2 o){ vec3 c=min(textureLod(p,min(u+o*d,1.-d)*on,0.).rgb,vec3(12.)); float m=max(c.r,max(c.g,c.b)); return c*(max(m-th,0.)/max(m,.001))/(1.+m*.35); } void main(){ gl_FragColor=vec4((g(vec2(-1.,-1.))+g(vec2(1.,-1.))+g(vec2(-1.,1.))+g(vec2(1.,1.)))*.40,1.); }');
+  const down = mat({ p: { value: null }, d: { value: new THREE.Vector2() } }, 'uniform sampler2D p; uniform vec2 d; varying vec2 u; vec3 g(vec2 o){ return textureLod(p,u+o*d,0.).rgb; } void main(){ gl_FragColor=vec4(g(vec2(0.))*.2+(g(vec2(-1.5,-.5))+g(vec2(.5,-1.5))+g(vec2(1.5,.5))+g(vec2(-.5,1.5)))*.2,1.); }');
+  const join = mat({ p: { value: null }, q: { value: null }, d: { value: new THREE.Vector2() }, k: { value: bloom[1] } }, 'uniform sampler2D p,q; uniform vec2 d; uniform float k; varying vec2 u; vec3 g(vec2 o){ return textureLod(p,u+o*d,0.).rgb; } void main(){ vec3 s=(g(vec2(-1.,0.))+g(vec2(1.,0.))+g(vec2(0.,1.))+g(vec2(0.,-1.)))*.125+(g(vec2(-.7,-.7))+g(vec2(.7,-.7))+g(vec2(-.7,.7))+g(vec2(.7,.7)))*.125; gl_FragColor=vec4(textureLod(q,u,0.).rgb+s*k,1.); }');
+  // k: pull of speed, w: under water, sh: sharpness
+  const U = { p: { value: rt.texture }, b: { value: up[0].texture }, z: { value: new THREE.Vector2() }, amt: { value: bloom[0] }, on, k: { value: 0 }, w: { value: 0 }, t: { value: 0 }, c: { value: new THREE.Vector2(.5, .54) }, sh: { value: .5 } };
+  const last = mat(U, `uniform sampler2D p,b; uniform vec2 z,c,on; uniform float amt,k,w,t,sh; varying vec2 u;
+    vec3 T(vec2 g){ vec3 x=min(textureLod(p,min(g,1.-.5/z)*on,0.).rgb,vec3(9.)); return x/(1.+max(x.r,max(x.g,x.b))); }
+    void main(){ vec2 e=u-c, g=u; float r=dot(e,e), q=k*smoothstep(.03,.42,r); if(w>0.) g+=w*vec2(sin(u.y*21.+t*3.),cos(u.x*17.+t*2.4))*.006; vec3 s;
+      if(q>.0035){ s=vec3(0.); float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); for(int i=0;i<6;i++) s+=T(g-e*q*((float(i)+n)/6.)); s/=6.; }
+      else { // smooth curve through the neighbouring pixels, then a little sharper than it came, never beyond its surroundings
+        vec2 px=1./z, a=g*z, o=floor(a-.5)+.5, f=a-o, w0=f*(-.5+f*(1.-.5*f)), w1=1.+f*f*(-2.5+1.5*f), w2=f*(.5+f*(2.-1.5*f)), w3=f*f*(-.5+.5*f), wm=w1+w2, m=(o+w2/wm)*px, l=(o-1.)*px, h=(o+2.)*px;
+        vec3 mm=T(m), lm=T(vec2(l.x,m.y)), hm=T(vec2(h.x,m.y)), ml=T(vec2(m.x,l.y)), mh=T(vec2(m.x,h.y)); float a0=wm.x*wm.y,a1=w0.x*wm.y,a2=w3.x*wm.y,a3=wm.x*w0.y,a4=wm.x*w3.y; s=(mm*a0+lm*a1+hm*a2+ml*a3+mh*a4)/(a0+a1+a2+a3+a4);
+        vec3 lo=min(mm,min(min(lm,hm),min(ml,mh))), hi=max(mm,max(max(lm,hm),max(ml,mh))); s=clamp(s+(s-(lm+hm+ml+mh)*.25)*sh,lo*.88,hi*1.06+.002); }
+      s/=max(1.-max(s.r,max(s.g,s.b)),.09); s+=textureLod(b,g,0.).rgb*amt; float v=1.-.34*smoothstep(.16,.62,r); gl_FragColor=vec4(max(s*v,0.),1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy,vec2(41.31,289.1)))*43758.5453)-.5)/255.;
+    }`, { toneMapped: true });
+  // the shaders of these passes are made at once, in the background
+  { r.setRenderTarget(rt); for (const m of [first, down, join]) { quad.material = m; r.compile(S, cam); } r.setRenderTarget(null); quad.material = last; r.compile(S, cam); }
+  const savers = []; let ratio = Math.min(top, 1.25), slow = 0, fast = 0, avg = 16, hold = false, W = 2, H = 2;
+  const pass = (m, to) => { quad.material = m; r.setRenderTarget(to); r.render(S, cam); };
+  // a smaller picture uses a corner of the same memory, so nothing has to be made anew when it grows
+  let ease = 1; const part = () => { const w = Math.round(rt.width * ease), h = Math.round(rt.height * ease); rt.viewport.set(0, 0, w, h); rt.scissor.set(0, 0, w, h); on.value.set(w / rt.width, h / rt.height); res.set(w, h); U.z.value.set(w, h); };
+  const inner = () => { const w = Math.round(W * ratio), h = Math.round(H * ratio); rt.setSize(w, h); part(); let a = w >> 1, b = h >> 1; for (let i = 0; i < N; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); dn[i].setSize(a, b); if (i < N - 1) up[i].setSize(a, b); } };
+  const size = (w = innerWidth, h = innerHeight) => { W = w; H = h; r.setPixelRatio(top); r.setSize(w, h, false); inner(); };
+  function draw() {
+    const cl = r.autoClear, sh = r.shadowMap.autoUpdate; r.setRenderTarget(rt); r.render(A.scene, A.camera); r.autoClear = false; r.shadowMap.autoUpdate = false;
+    first.uniforms.p.value = rt.texture; first.uniforms.d.value.set(1 / res.x, 1 / res.y); pass(first, dn[0]); for (let i = 1; i < N; i++) { down.uniforms.p.value = dn[i - 1].texture; down.uniforms.d.value.set(1 / dn[i - 1].width, 1 / dn[i - 1].height); pass(down, dn[i]); }
+    for (let i = N - 2; i >= 0; i--) { const s = i === N - 2 ? dn[N - 1] : up[i + 1]; join.uniforms.p.value = s.texture; join.uniforms.q.value = dn[i].texture; join.uniforms.d.value.set(1.4 / s.width, 1.4 / s.height); pass(join, up[i]); }
+    pass(last, null); r.autoClear = cl; r.shadowMap.autoUpdate = sh;
+  }
+  if (import.meta.env?.DEV) globalThis.DR = draw;
+  A.setRender(dt => { draw(); if (hold || ease < 1) return; avg += (dt * 1000 - avg) * .05; if (avg > goal) { slow += dt; fast = 0; } else if (avg < goal * .84) { fast += dt; slow = 0; } else slow = fast = 0; // fewer inner pixels when slow, more when there is time to spare; the screen itself stays sharp
+    if (slow > 1.3) { slow = 0; if (savers.length) savers.shift()(); else if (ratio > low) { ratio = Math.max(low, ratio * .88); inner(); } } if (fast > 9 && ratio < top * .99 && !document.hidden) { fast = 0; ratio = Math.min(top, ratio * 1.07); inner(); } }, size);
+  return { touch: false, lite: false, savers, U, res, lock(v) { ratio = v; hold = true; inner(); }, soft(on) { const e = +on === on ? on : on ? .66 : 1; avg = 16; slow = fast = 0; if (e !== ease) { ease = e; part(); } }, still() { avg = 16; slow = fast = 0; }, get ms() { return avg; }, get ratio() { return ratio; }, draw,
+    dispose() { for (const x of [rt, ...dn, ...up]) x.dispose(); for (const m of [first, down, join, last]) m.dispose(); tri.dispose(); },
+    async prepare(more = []) { r.setRenderTarget(rt); const all = []; try { all.push(r.compileAsync(A.scene, A.camera)); for (const [s, c] of more) all.push(r.compileAsync(s, c)); } finally { r.setRenderTarget(null); } await Promise.race([Promise.all(all).catch(() => {}), new Promise(f => setTimeout(f, 9000))]); A.reveal(); } };
+}
+
+// Before a world is shown: every shader is asked for at once and made in the background (also those of the shadows), then a
+// few things at a time are really drawn once, seen or not. Whatever turns up later is already known to the graphics card.
+export async function rehearse(A, FX, step, MR) {
+  const { scene, camera } = A; if (!FX.draw) { await FX.prepare(); return; }
+  const sh = new THREE.Scene(), std = new Set(); scene.traverse(o => { if (!o.isMesh || !o.castShadow) return; const m = [].concat(o.material)[0], c = o.customDepthMaterial, k = (o.isInstancedMesh ? 'i' : 'm') + (c ? c.uuid : m.side) + (m.alphaToCoverage ? 'a' : '') + (m.alphaTest ? m.uuid : ''); if (std.has(k)) return; std.add(k); const d = c || new THREE.MeshDepthMaterial(); d.side = m.shadowSide ?? { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide }[m.side]; if (c || m.alphaTest) { d.map = m.map; d.alphaTest = m.alphaToCoverage ? .5 : m.alphaTest; } sh.add(o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, d, 1) : new THREE.Mesh(o.geometry, d)); });
+  await FX.prepare([[sh, camera]]); await step(null);
+  const seen = new Set(), L = [], mask = camera.layers.mask, old = [], B = 30; scene.traverse(o => { if (o.isLight) { o.layers.enable(B); return; } if (!(o.isMesh || o.isPoints || o.isSprite || o.isLine)) return; const k = [].concat(o.material)[0].uuid + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + o.receiveShadow + o.castShadow + Object.keys(o.geometry.attributes).join(); if (!seen.has(k)) { seen.add(k); L.push(o); } });
+  for (let i = 0; i < L.length; i += 2) { const part = L.slice(i, i + 2); old.length = 0; camera.layers.set(B); for (const o of part) { o.layers.enable(B); old.push([o, 'frustumCulled', o.frustumCulled]); o.frustumCulled = false; if (o.isInstancedMesh) { old.push([o, 'count', o.count]); o.count = Math.min(o.count, 2); } for (let p = o; p; p = p.parent) if (!p.visible) { old.push([p, 'visible', false]); p.visible = true; } } try { FX.draw(); for (const o of part) if (!(o.layers.mask & 1)) o.layers.disable(B); if (part.some(o => o.layers.mask & 1)) MR?.warm(camera, B); } finally { for (const [o, k, v] of old) o[k] = v; for (const o of part) o.layers.disable(B); camera.layers.mask = mask; } await step(null); }
+}

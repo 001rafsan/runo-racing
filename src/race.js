@@ -4,7 +4,9 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createAct, bn } from './act.js';
-import { film, tex, asset, together, smooth } from './real.js';
+import { film, tex, asset, together, smooth, low } from './real.js';
+import { picture as lens, rehearse } from './wpost.js';
+import { primeEnv } from './wsky.js';
 import { makeTrack, HALF } from './track.js';
 import { Car, Bot, contact, auto, assist, LEVEL, SIZE, clamp, mix, wrap, RED, IDLE } from './drive.js';
 import { circuit } from './circuit.js';
@@ -29,16 +31,16 @@ const load = () => files ??= together({
 }, v => { for (const f of hear) f(v * .8); }).catch(e => { files = null; throw e; });
 export const warm = () => load();
 
-export async function race(o, { progress = () => {}, alive = () => true, ready = () => {} } = {}) {
-  hear.add(progress); const tx = await load(); hear.delete(progress); if (!alive()) return null; o.sfx?.unlock?.(); const step = async v => { progress(v); await new Promise(r => setTimeout(r, 20)); };
+export async function race(o, { progress = () => {}, alive = () => true, ready = () => {}, park = false, hurry = () => true } = {}) {
+  hear.add(progress); const tx = await load(); hear.delete(progress); if (!alive()) return null; if (!park) o.sfx?.unlock?.(); const step = async v => { progress(v); await new Promise(r => setTimeout(r, 20)); };
   const quick = o.rules === 'quick', LAPS = +Q.get('laps') || (quick ? 2 : 3), LV = LEVEL[o.mode] || LEVEL[2], phone = matchMedia('(hover: none), (pointer: coarse)').matches, NC = phone ? 6 : 8, SLOT = phone ? 4 : 5;
-  const A = createAct({ back: o.back, sfx: o.sfx, map: true, bg: '#b4c9e2', fog: [260, 2300], hold: true }), FX = film(A, { exposure: .92, bloom: [.20, .5, 1.45], bloomScale: .5 }), { scene, camera, input } = A, { lite, touch } = FX; camera.near = .1; camera.far = 3200; const el = A.el; el.style.opacity = 0; el.style.transition = 'opacity .55s'; let dead = false;
+  const A = createAct({ back: o.back, sfx: o.sfx, map: true, bg: '#b4c9e2', fog: [260, 2300], hold: true, aa: phone || low() }), FX = phone || low() ? film(A, { exposure: .92, bloom: null }) : lens(A, { exposure: .92, bloom: [.13, .9, 1.45], samples: 2 }), { scene, camera, input } = A, { lite, touch } = FX; camera.near = .1; camera.far = 3200; const el = A.el; el.style.opacity = 0; el.style.transition = 'opacity .4s'; el.classList.add('under'); if (park) A.park(true); let dead = false;
   try {
     // ---------------------------------------------------------------- the place and the people
     await step(.84); const T = makeTrack(), foe = o.bots[(o.mode - 2) % o.bots.length], ids = [o.char, foe, ...o.bots.filter(c => c !== foe)].slice(0, NC - 1).concat('runo');
     const TM = ids.map((id, i) => ({ ...KIT[id], id, face: tx['face_' + id] || null, bn: id === 'runo' ? 'রুনো' : CAST[id].name, driver: i === 0 ? (o.name || CAST[id].name) : id === 'runo' ? 'রুনো' : (o.botName?.(id) || CAST[id].name) }));
-    await step(.88); if (!alive()) throw 0; const C = circuit(A, T, tx, { lite }); await step(.93); if (!alive()) throw 0; const SC = scenery(A, T, tx, C, { lite, teams: TM }); await step(.97); if (!alive()) throw 0;
-    const L = T.L, N = T.N, FL = fleet(scene, TM, { lite, me: 0 }), fx = effects(scene, { lite }), line = o.mode < 4 ? guide(T, C, { full: o.mode === 2 }) : null, H = hud(A, { teams: TM, me: 0, laps: LAPS, onCam: () => nextCam() }), snd = raceSound(o.sfx, { voices: lite ? 2 : 3 });
+    await step(.88); if (!alive()) throw 0; const pm_ = await primeEnv(A.renderer); if (!alive()) throw 0; const C = circuit(A, T, tx, { lite }); pm_.dispose(); await step(.91); await step(.93); if (!alive()) throw 0; const SC = scenery(A, T, tx, C, { lite, teams: TM }); await step(.97); if (!alive()) throw 0;
+    const L = T.L, N = T.N; await step(.975); if (!alive()) throw 0; const FL = fleet(scene, TM, { lite, me: 0 }), fx = effects(scene, { lite }), line = o.mode < 4 ? guide(T, C, { full: o.mode === 2 }) : null, H = hud(A, { teams: TM, me: 0, laps: LAPS, onCam: () => nextCam() }), VO = { voices: lite ? 2 : 3 }; let snd = raceSound(null, VO);
     // the best rival is the one the portal showed; the RUNO works car is close behind
     const me = new Car(T, LV), bots = TM.slice(1).map((t, i) => { const [a, b] = LV.bots, r = t.id === foe ? 1 : t.id === 'runo' ? .84 : mix(.66, 0, (i - 1) / max(1, NC - 4)); return new Bot(T, { pace: mix(a, b, r) + (random() - .5) * .006, line: (random() - .5) * .9, grit: random() }); }), cars = [me, ...bots]; cars.forEach((c, i) => { c.id = i; });
     const heads = SC.crowds.map(m => { const p = V(); m.updateWorldMatrix(true, false); return p.copy(m.geometry.boundingSphere.center).applyMatrix4(m.matrixWorld); }), near = (x, z) => { let b = 0; for (const h of heads) b = max(b, 1 / (1 + ((h.x - x) ** 2 + (h.z - z) ** 2) / 4200)); return b; };
@@ -143,8 +145,8 @@ export async function race(o, { progress = () => {}, alive = () => true, ready =
     async function play() {
       reset(); H.vis(false); SC.cheer(.8, 6); snd.roar(.7); K.focus = null; if (Q.get('start') !== 'go') {
         const a = me.slot, from = i => L - 6 - i * 8;
-        K.t = 0; K.fn = t => { const u = smooth(0, 3, t); K.p.set(...G(11 - u * 7, -5.5 + u * 3.4, 9.5 - u * 7.2)); K.l.set(...G(-17 - u * 3, -.4, .6)); K.f = 50 - u * 6; K.world = true; K.focus = { x: K.l.x, z: K.l.z }; }; setTimeout(() => { if (!dead) H.banner(RUNO, '', '#c4142f'); }, 260); await rest(2.7);
-        K.t = 0; K.fn = t => { const s = mix(from(0) + 5, from(a) + 3.5, smooth(0, 2.4, t)); const tall = camera.aspect < .85, side = a % 2 ? 1 : -1; K.p.set(...G(s, 0, tall ? .8 : .62)); K.l.set(...G(s - (tall ? 7 : 9), side * (tall ? 2.7 : 3.2 * smooth(1.2, 2.4, t)), tall ? .75 : .55)); K.f = tall ? 60 : 52; K.world = true; K.focus = null; }; await rest(2.3);
+        K.t = 0; K.fn = t => { const u = smooth(0, 3, t); K.p.set(...G(11 - u * 7, -5.5 + u * 3.4, 9.5 - u * 7.2)); K.l.set(...G(-17 - u * 3, -.4, .6)); K.f = 50 - u * 6; K.world = true; K.focus = { x: K.l.x, z: K.l.z }; }; setTimeout(() => { if (!dead) H.banner(RUNO, '', '#c4142f'); }, 1100); await rest(2.7);
+        K.t = 0; K.fn = t => { const s = mix(from(0) + 5, from(a) + 3.5, smooth(0, 2.4, t)); const tall = camera.aspect < .85, side = a % 2 ? 1 : -1; K.p.set(...G(s, 0, tall ? .8 : .62)); K.l.set(...G(s - (tall ? 7 : 9), side * (tall ? 2.7 : 3.2 * smooth(1.2, 2.4, t)), tall ? .75 : .55)); K.f = tall ? 60 : 52; K.world = true; K.focus = null; }; await rest(1.5);
         K.t = 0; K.fn = t => { const b = me.h + (a % 2 ? .62 : -.62) + (a % 2 ? 1 : -1) * t * .11; K.p.set(me.x + sin(b) * 5.0, me.y + .85 + t * .10, me.z + cos(b) * 5.0); K.l.set(me.x, me.y + .52, me.z); K.f = 38; K.world = true; }; H.call(TM[0].driver, 'গ্রিডে ' + PLACE[a + 1], TM[0].b, 2000); await rest(2.2);
       }
       if (dead) return; K.fn = null; K.cut = true; H.vis(true); H.call(touch ? 'লাল বাতি নিভলেই ছুট!' : 'লাল বাতি নিভলেই গ্যাস!', '', '', 2600); H.help(touch ? 'বাঁয়ে স্টিক দিয়ে ঘোরাও, গ্যাস নিজে থেকেই থাকে · ডানে <b>ব্রেক</b> আর <b>বুস্ট</b>' : [['↑', 'গ্যাস'], ['↓', 'ব্রেক'], ['← →', 'স্টিয়ারিং'], ['Shift', 'বুস্ট'], ['C', 'ক্যামেরা'], ['B', 'পেছনে দেখো'], ['R', 'ট্র্যাকে ফেরো'], ['P', 'বিরতি']].map(([k, t]) => `<b>${k}</b><span>${t}</span>`).join(''), touch ? 5200 : 14000);
@@ -170,7 +172,9 @@ export async function race(o, { progress = () => {}, alive = () => true, ready =
     // ---------------------------------------------------------------- go
     A.setButtons([{ id: 'boost', label: 'বুস্ট', cls: 'blue' }, { id: 'brake', label: 'ব্রেক', cls: 'red' }]); const hush = () => snd.mute?.(document.hidden); document.addEventListener('visibilitychange', hush); reset(); A.loop(frame);
     if (import.meta.env.DEV) globalThis.rac = { snd, sfx: o.sfx, me, bots, cars, T, K, FL, fx, H, C, SC, A, FX, LV, watch, get phase() { return phase; }, get now() { return now; }, get rank() { return rank; }, get order() { return order.map(c => TM[c.id].name); }, get tick() { return tick; }, get react() { return react; }, get best() { return best; }, set fast(v) { FAST = v; }, set cam(v) { cam = v; K.cut = true; }, finish, result, table, ceremony, rescue, hold: v => { hold = v; } };
-    const kill = () => { dead = true; waits = []; document.removeEventListener('visibilitychange', hush); snd.stop(); H.end(); FX.dispose(); scene.environment?.dispose?.(); A.stop(); };
-    eye(.016); FL.show(camera); await FX.prepare(); if (!alive()) { kill(); return null; } progress(1); el.style.opacity = 1; ready(); play().catch(oops); return { stop: kill };
-  } catch (e) { if (!dead) { FX.dispose(); A.stop(); } if (e === 0) return null; throw e; }
+    const kill = () => { dead = true; waits = []; document.removeEventListener('visibilitychange', hush); snd.stop(); H.end(); FX.dispose(); scene.environment?.dispose?.(); A.stop(); A.renderer.forceContextLoss(); };
+    eye(.016); FL.show(camera); await rehearse(A, FX, async () => { await new Promise(r => setTimeout(r, hurry() ? 0 : 12)); if (!alive()) throw 0; }); FX.draw?.(); if (!alive()) { kill(); return null; } progress(1);
+    const G_ = { stop: kill, enter(p) { if (dead) return; p.sfx?.unlock?.(); snd.stop(); snd = raceSound(p.sfx, VO); if (import.meta.env.DEV) rac.snd = snd; A.park(false); FX.soft?.(true); el.style.opacity = 1; play().catch(oops); }, begin() { FX.soft?.(false); el.classList.remove('under'); ready(); } };
+    if (park) return G_; G_.enter(o); G_.begin(); return G_;
+  } catch (e) { if (!dead) { FX.dispose(); A.stop(); A.renderer.forceContextLoss(); } if (e === 0) return null; throw e; }
 }
