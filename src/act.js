@@ -22,7 +22,7 @@ const CSS = `
 #act .a-btns button.on { transform: translateY(4px); box-shadow: 0 2px 0 #17161a; }
 #act .a-help { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 6px 14px; border-radius: 14px; background: #0a0810aa; font: 500 16px/1.3 "Anek Bangla",sans-serif; pointer-events: none; z-index: 2; white-space: nowrap; transition: opacity 1s; }
 #act .a-end { position: absolute; inset: 0; display: grid; place-items: center; background: #000a; backdrop-filter: blur(6px); z-index: 4; }
-#act .a-card { width: min(560px, 92vw); padding: 26px 26px 22px; border-radius: 28px; background: #141316; box-shadow: inset 0 0 0 1px #ffffff26; }
+#act .a-card { box-sizing: border-box; width: min(560px, 92vw); padding: 26px 26px 22px; border-radius: 28px; background: #141316; box-shadow: inset 0 0 0 1px #ffffff26; }
 #act .a-card h2 { margin: 0 0 14px; font: 700 34px/1.2 "Anek Bangla",sans-serif; }
 #act .a-card .row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #ffffff22; font: 600 19px/1.3 "Anek Bangla",sans-serif; }
 #act .a-card .row b { color: #ffd84a; }

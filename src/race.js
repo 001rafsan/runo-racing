@@ -32,7 +32,7 @@ export const warm = () => load();
 export async function race(o, { progress = () => {}, alive = () => true, ready = () => {} } = {}) {
   hear.add(progress); const tx = await load(); hear.delete(progress); if (!alive()) return null; o.sfx?.unlock?.(); const step = async v => { progress(v); await new Promise(r => setTimeout(r, 20)); };
   const quick = o.rules === 'quick', LAPS = +Q.get('laps') || (quick ? 2 : 3), LV = LEVEL[o.mode] || LEVEL[2], phone = matchMedia('(hover: none), (pointer: coarse)').matches, NC = phone ? 6 : 8, SLOT = phone ? 4 : 5;
-  const A = createAct({ back: o.back, sfx: o.sfx, map: true, bg: '#b4c9e2', fog: [260, 2300], hold: true }), FX = film(A, { exposure: .92, bloom: [.20, .5, 1.45], bloomScale: .5 }), { scene, camera, input } = A, { lite, touch } = FX; camera.near = .1; camera.far = 3200; const el = A.el; let dead = false;
+  const A = createAct({ back: o.back, sfx: o.sfx, map: true, bg: '#b4c9e2', fog: [260, 2300], hold: true }), FX = film(A, { exposure: .92, bloom: [.20, .5, 1.45], bloomScale: .5 }), { scene, camera, input } = A, { lite, touch } = FX; camera.near = .1; camera.far = 3200; const el = A.el; el.style.opacity = 0; el.style.transition = 'opacity .55s'; let dead = false;
   try {
     // ---------------------------------------------------------------- the place and the people
     await step(.84); const T = makeTrack(), foe = o.bots[(o.mode - 2) % o.bots.length], ids = [o.char, foe, ...o.bots.filter(c => c !== foe)].slice(0, NC - 1).concat('runo');
@@ -171,6 +171,6 @@ export async function race(o, { progress = () => {}, alive = () => true, ready =
     A.setButtons([{ id: 'boost', label: 'বুস্ট', cls: 'blue' }, { id: 'brake', label: 'ব্রেক', cls: 'red' }]); const hush = () => snd.mute?.(document.hidden); document.addEventListener('visibilitychange', hush); reset(); A.loop(frame);
     if (import.meta.env.DEV) globalThis.rac = { snd, sfx: o.sfx, me, bots, cars, T, K, FL, fx, H, C, SC, A, FX, LV, watch, get phase() { return phase; }, get now() { return now; }, get rank() { return rank; }, get order() { return order.map(c => TM[c.id].name); }, get tick() { return tick; }, get react() { return react; }, get best() { return best; }, set fast(v) { FAST = v; }, set cam(v) { cam = v; K.cut = true; }, finish, result, table, ceremony, rescue, hold: v => { hold = v; } };
     const kill = () => { dead = true; waits = []; document.removeEventListener('visibilitychange', hush); snd.stop(); H.end(); FX.dispose(); scene.environment?.dispose?.(); A.stop(); };
-    eye(.016); FL.show(camera); await FX.prepare(); if (!alive()) { kill(); return null; } progress(1); ready(); play().catch(oops); return { stop: kill };
+    eye(.016); FL.show(camera); await FX.prepare(); if (!alive()) { kill(); return null; } progress(1); el.style.opacity = 1; ready(); play().catch(oops); return { stop: kill };
   } catch (e) { if (!dead) { FX.dispose(); A.stop(); } if (e === 0) return null; throw e; }
 }

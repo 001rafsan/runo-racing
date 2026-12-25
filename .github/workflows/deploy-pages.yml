@@ -1,4 +1,4 @@
-name: Deploy RUNO Grand Prix to GitHub Pages
+name: Deploy RUNO Racing to GitHub Pages
 
 on:
   push:

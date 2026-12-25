@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; worker-src 'self' blob:; media-src 'self' blob: mediastream:; connect-src 'self' ws: wss: https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self';">
-<title>RUNO Grand Prix</title>
+<title>RUNO Racing</title>
 <link rel="icon" type="image/png" href="%BASE_URL%icon-64.png">
 <link rel="apple-touch-icon" href="%BASE_URL%icon-192.png">
 <link rel="manifest" href="%BASE_URL%manifest.webmanifest">
@@ -15,7 +15,7 @@
 <body>
 <canvas id="gl"></canvas>
 <div id="stage">
-  <div id="brand"><img id="icon" src="%BASE_URL%mascots.webp" alt=""><i></i><canvas id="logo" width="660" height="440" role="img" aria-label="RUNO Grand Prix"></canvas><div id="voice" role="group" aria-label="কথা বলা"></div></div>
+  <div id="brand"><img id="icon" src="%BASE_URL%mascots.webp" alt=""><i></i><canvas id="logo" width="660" height="440" role="img" aria-label="RUNO Racing"></canvas><div id="voice" role="group" aria-label="কথা বলা"></div></div>
   <button id="back" aria-label="মেনুতে ফিরে যাও"><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></svg></button>
   <button id="gear" aria-label="সেটিংস"><svg viewBox="0 0 100 100"><path id="cog" fill="#5f7f95" stroke="#2c4252" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="15" fill="#2a1013" stroke="#2c4252" stroke-width="4"/></svg></button>
 
@@ -47,7 +47,7 @@
   <div id="preloader-count" aria-live="off"><span id="preloader-value">1</span><span class="percent">%</span></div>
 
   <header class="top chrome">
-    <div class="wordmark" aria-label="RUNO Grand Prix">runo<b>RACE</b></div>
+    <div class="wordmark" aria-label="RUNO Racing">runo<b>RACING</b></div>
     <div class="caps">
       <div class="capsule solo"><button id="m-play" type="button" aria-label="খেলা শুরু"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg><kbd>Enter</kbd></button></div>
       <nav class="capsule" aria-label="মেনু"><button type="button" class="active" id="m-home">টেবিল</button><button type="button" id="m-rules">নিয়ম</button><button type="button" id="m-set">সেটিংস</button></nav>
@@ -60,16 +60,16 @@
 
   <aside id="modes" class="chrome" aria-label="কত রাউন্ড"></aside>
   <div id="rules-switch" class="chrome" role="radiogroup" aria-label="খেলার নিয়ম">
-    <span class="rs-label">নিয়ম</span>
+    <span class="rs-label" id="rs-label">নিয়ম</span>
     <div class="rs-track"><i class="rs-thumb"></i>
-      <button type="button" role="radio" data-rules="classic"><b>ক্লাসিক</b><small>৩ ল্যাপ</small></button>
-      <button type="button" role="radio" data-rules="quick"><b>দ্রুত</b><small>২ ল্যাপ</small></button>
+      <button type="button" role="radio" data-rules="classic"><b>সহজ</b><small>স্টিয়ারিংয়ে সাহায্য</small></button>
+      <button type="button" role="radio" data-rules="quick"><b>প্রো</b><small>সাহায্য ছাড়া</small></button>
     </div>
   </div>
   <div class="room-bar chrome"><button type="button" id="b-create">রুম তৈরি</button><button type="button" id="b-join">জয়েন রুম</button></div>
 
   <section class="portal-wrap chrome" aria-label="খেলায় ঢোকো">
-    <div class="portal-heading"><span>প্রতিপক্ষ:</span><span><span id="next-number"></span><strong id="next-name"></strong></span></div>
+    <div class="portal-heading"><span id="next-label">প্রতিপক্ষ:</span><span><span id="next-number"></span><strong id="next-name"></strong></span></div>
     <button id="portal" type="button"></button>
     <button id="play" class="cta" type="button">এখনই খেলো<i><svg viewBox="0 0 24 24"><path d="M12 2.5 14.200 9.800 21.5 12l-7.300 2.200L12 21.5l-2.200-7.300L2.5 12l7.300-2.200z"/></svg></i></button>
   </section>
@@ -104,7 +104,7 @@
 
 <dialog id="d-end"><h2></h2><div id="rows"></div><p id="goal"></p><div class="acts"><button id="next" class="main"></button><button id="end-menu">মেনুতে ফিরি</button></div></dialog>
 <dialog id="d-rules"><header class="dh"><button type="button" class="dback" id="r-back" aria-label="ফিরে যাও"><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></svg></button><h2>গাড়ির রেস: নিয়ম</h2></header><ul id="r-list">
-    <li class="r-tabs" role="tablist"><button type="button" data-r="classic">ক্লাসিক</button><button type="button" data-r="quick">দ্রুত</button></li>
+    <li class="r-tabs" role="tablist"><button type="button" data-r="classic">সহজ</button><button type="button" data-r="quick">প্রো</button></li>
   </ul><button class="main" id="r-close">বুঝেছি</button></dialog>
 <dialog id="d-set">
   <header class="dh"><button type="button" class="dback" id="s-back" aria-label="ফিরে যাও"><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></svg></button><h2>সেটিংস</h2><button id="s-close" class="main" type="button">ঠিক আছে</button></header>
@@ -139,7 +139,7 @@
   <label class="slide wide">সবার আওয়াজ <input type="range" id="vd-vol" min="0" max="100" step="10"><b id="vd-vol-v"></b></label></div>
   <h3>রুমের সবাই</h3><div id="vd-list"></div>
 </dialog>
-<dialog id="d-sheet" class="sheet"><header class="dh"><button type="button" class="dback" id="sh-x" aria-label="বন্ধ করো"><svg viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></svg></button><div class="wordmark">runo<b>RACE</b></div></header><nav id="sheet-list"></nav></dialog>
+<dialog id="d-sheet" class="sheet"><header class="dh"><button type="button" class="dback" id="sh-x" aria-label="বন্ধ করো"><svg viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></svg></button><div class="wordmark">runo<b>RACING</b></div></header><nav id="sheet-list"></nav></dialog>
 <main id="account" aria-label="প্রোফাইল" hidden></main>
 <input type="file" id="file" accept="image/*" hidden>
 <script type="module" src="/src/main.js"></script>

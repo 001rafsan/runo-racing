@@ -3,6 +3,7 @@
 import { cardMaterial, rng } from './cards.js';
 import META from './meta.js';
 import { L } from './scene.js';
+import { createShow } from './show.js';
 
 const $ = id => document.getElementById(id), PI = Math.PI;
 const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
@@ -51,8 +52,9 @@ function windowPath(g, cx, cy, w, h, r, rx, ry) { // rounded rect tilted in fake
   g.closePath();
 }
 
-export function createIntro({ S, mode, rules: rules0 = 'classic', names, preview, onPlay, onArrive, onMenu, onLogin, onRules, sound, news = () => '' }) {
+export function createIntro({ S, mode, show: film = null, rules: rules0 = 'classic', names, preview, onPick, onPlay, onArrive, onMenu, onLogin, onRules, sound, news = () => '' }) {
   const root = $('intro'), cv = $('portal-canvas'), g = cv.getContext('2d'), portal = $('portal'), cursor = $('cursor');
+  const show = film && createShow(film); if (show) for (const [id, t] of [['m-home', film.home], ['next-label', film.label], ['rs-label', film.level]]) if (t && $(id)) $(id).textContent = t;
   let m = MODES[mode] ? +mode : +Object.keys(MODES).pop(), rules = LOOK[rules0] ? rules0 : 'classic', open = true, busy = true, ready = false, W = 0, H = 0;
   let maskScale = 0, expansion = 0, glow = 0, rush = 1, rotX = 0, rotY = 0, toX = 0, toY = 0, shot = 0, shotAt = 0;
   const lights = {}, light = (k, r = rules) => lights[r + k] ??= paintLight(LOOK[r][k].light), coarse = matchMedia('(pointer: coarse)').matches; let from = light(m), to = from, fade = 1;
@@ -62,7 +64,7 @@ export function createIntro({ S, mode, rules: rules0 = 'classic', names, preview
   const decks = {}, backs = {}, deckOf = r => decks[r] ??= LISTS[r].map(() => null), paintOne = () => { const d = decks[rules], i = d.indexOf(null); if (i >= 0) d[i] = sprite(...LISTS[rules][i], rules); };
   let deck = deckOf(rules);
   const R = rng(31), spawn = (c, z) => { const a = R() * PI * 2, q = .34 + R() * .75; return Object.assign(c, { x: Math.cos(a) * q * 1.5, y: Math.sin(a) * q, z, rot: R() * 7, vr: (R() - .5) * .5, flip: R() * 7, vf: .25 + R() * .7, face: Math.floor(R() * 10) }); };
-  const cards = Array.from({ length: coarse ? 12 : 16 }, (_, i, n = coarse ? 12 : 16) => spawn({}, .15 + i / n * 1.7));
+  const cards = Array.from({ length: coarse ? 12 : 16 }, (_, i, n = coarse ? 12 : 16) => spawn({ n: i }, .15 + i / n * 1.7));
 
   let portalBox = null;
   function measurePortal() { portalBox = portal.getBoundingClientRect(); }
@@ -79,9 +81,10 @@ export function createIntro({ S, mode, rules: rules0 = 'classic', names, preview
   function drawCards(dt, near, alpha) {
     const u = Math.min(W * .62, H) * .5;
     for (const c of cards) {
-      if ((c.z < .55) !== near) continue;
+      if ((c.z < .55) !== near) continue; if (show && c.n > 10) continue;
       const s = 1 / c.z, x = W / 2 + (c.x * u - rotY * 1.5 * s) * s, y = H / 2 + (c.y * u + rotX * 1.5 * s) * s, h = u * .3 * s, f = Math.cos(c.flip), soft = c.z < .42 || c.z > 1.45;
       const a = clearOfText(x, y); if (a < .02) continue;
+      if (show) { const p = show.cars[c.n % show.cars.length], w = u * .78 * s; if (!p) continue; g.save(); g.globalAlpha = a * alpha * Math.min(1, (1.9 - c.z) * 1.6) * Math.min(1, Math.max(0, (c.z - .1) * 6)) * (soft && !near ? .55 : 1); g.translate(x, y); g.rotate(Math.sin(c.rot * .7) * .24); g.drawImage(soft ? p.soft : p.cut, -w / 2, -w * p.r / 2, w, w * p.r); g.restore(); continue; }
       g.save(); g.globalAlpha = a * alpha * Math.min(1, (1.9 - c.z) * 1.6) * Math.min(1, Math.max(0, (c.z - .1) * 6)) * (soft && !near ? .5 : .92); g.translate(x, y); g.rotate(c.rot); g.scale(Math.abs(f) < .04 ? .04 : Math.abs(f), 1);
       const p = (f > 0 && deck[c.face]) || backs[rules]; if (!p) { g.restore(); continue; } if (soft) g.drawImage(p.soft, -h * .42, -h * .597, h * .84, h * 1.194); else g.drawImage(p.cut, -h * .323, -h * .5, h * .645, h); g.restore();
     }
@@ -92,7 +95,7 @@ export function createIntro({ S, mode, rules: rules0 = 'classic', names, preview
     if (!open) { raf = 0; return; }
     raf = requestAnimationFrame(frame);
     if (document.hidden) return;
-    if (!backs[rules]) backs[rules] = sprite('x', 'back', rules); else paintOne(); const dt = Math.min(40, now - (frame.t ?? now)); frame.t = now;
+    if (show) { /* cars fly here, no cards to paint */ } else if (!backs[rules]) backs[rules] = sprite('x', 'back', rules); else paintOne(); const dt = Math.min(40, now - (frame.t ?? now)); frame.t = now;
     const k = Math.min(1, dt * .009); rotX += (toX - rotX) * k; rotY += (toY - rotY) * k; fade = Math.min(1, fade + dt / 800);
     for (const c of cards) { c.z -= dt / 1000 * (calm ? 0 : .012 + rush * .95); c.rot += c.vr * dt / 1000 * (1 + rush * 3); c.flip += c.vf * dt / 1000 * (1 + rush * 3); if (c.z < .1) spawn(c, 1.85); }
 
@@ -104,6 +107,7 @@ export function createIntro({ S, mode, rules: rules0 = 'classic', names, preview
 
     const b = portalBox || (portalBox = portal.getBoundingClientRect()), e = expansion, cx = b.left + b.width / 2, cy = b.top + b.height / 2, bw = b.width * maskScale, bh = b.height * maskScale;
     const w = bw + (W - bw) * e, h = bh + (H - bh) * e, s = maskScale, x = cx + (W / 2 - cx) * e, y = cy + (H / 2 - cy) * e;
+    if (show?.on) { const q = 1 + .1 * (1 - e), W_ = (b.width + (W - b.width) * e) * q, H_ = (b.height + (H - b.height) * e) * q; show.box(x - W_ / 2 + rotY * .35 * (1 - e), y - H_ / 2 - rotX * .35 * (1 - e), W_, H_); }
     if (w > 1 && h > 1) {
       windowPath(g, x, y, w, h, b.width * .25 * (1 - e) * Math.max(s, e), rotX * (1 - e), rotY * (1 - e));
       if (e < 1) { g.save(); g.lineJoin = 'round'; g.strokeStyle = LOOK[rules][m].light[0]; for (let i = 1; i <= 4; i++) { g.globalAlpha = .16 * (1 - e) / i; g.lineWidth = i * i * 5.2 * Math.min(1, b.width / 300); g.stroke(); } g.restore(); }
@@ -117,12 +121,14 @@ export function createIntro({ S, mode, rules: rules0 = 'classic', names, preview
   }
   // keep the featured character centred in the window at every window size
   function aim(now) {
+    if (show?.on) return;
     if (leaving) return S.home(5);
     const b = portalBox || (portalBox = portal.getBoundingClientRect()), q = S.slots[MODES[m].seats[shot]] || S.slots[0], size = q.h * 1.13;
     S.view(q.x, q.y - q.h * .49, b.width * 1.12 / (size * L.k), b.left + b.width / 2 - W / 2, b.top + b.height / 2 - H / 2, now ? 0 : 5);
   }
   let leaving = false;
   function heading() {
+    if (show) { $('next-number').textContent = ''; $('next-name').textContent = show.info(m).name; if (ready) replay(root, 'caption'); return; }
     const seat = MODES[m].seats[shot]; $('next-number').textContent = `[0${seat}]`; $('next-name').textContent = names()[seat]; if (ready) replay(root, 'caption');
   }
   function nextShot(now) { shot = (shot + 1) % MODES[m].seats.length; shotAt = now; heading(); setTimeout(() => S.chars.act(MODES[m].seats[shot], Math.random() < .5 ? 'toss' : 'joy', .8), 900); }
@@ -131,12 +137,12 @@ export function createIntro({ S, mode, rules: rules0 = 'classic', names, preview
     const M = MODES[m], K = LOOK[rules][m], R = RULES[rules]; root.dataset.mode = m; root.dataset.rules = rules; $('title').textContent = K.title; $('chip').textContent = news() || K.chip; shot = 0; shotAt = performance.now(); heading();
     document.querySelectorAll('.wordmark b').forEach(b => { b.textContent = R.word; });
     portal.setAttribute('aria-label', `${M.label}, ${R.name} নিয়মে খেলা শুরু`);
-    const facts = [['প্রতিপক্ষ', M.seats.map(s => names()[s]).join(', ')], [META.piece || 'গুটি', R.cards], K.extra, R.last];
+    const facts = K.facts || [['প্রতিপক্ষ', M.seats.map(s => names()[s]).join(', ')], [META.piece || 'গুটি', R.cards], K.extra, R.last];
     $('mode-facts').replaceChildren(...facts.map(([k, v]) => { const d = document.createElement('div'); d.className = 'fact'; d.append(Object.assign(document.createElement('dt'), { textContent: k }), Object.assign(document.createElement('dd'), { textContent: v })); return d; }));
     $('modes').replaceChildren(...Object.keys(MODES).map(Number).map(n => { const b = document.createElement('button'); b.className = 'mode' + (n === m ? ' active' : ''); b.type = 'button'; b.setAttribute('aria-pressed', n === m); b.append(MODES[n].label, Object.assign(document.createElement('small'), { textContent: MODES[n].sub })); b.onclick = () => choose(n); return b; }));
     document.querySelectorAll('#rules-switch button').forEach(b => { const on = b.dataset.rules === rules; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
     if (switching) replay($('modes'), 'is-switching');
-    preview(m);
+    if (show) { show.set(m); onPick?.(m); } else preview(m);
   }
   const revealMask = () => { replay(root, 'mask-revealing'); maskScale = 0; if (!calm) sound.portalOpen?.(); return animate(v => { maskScale = v; }, 1050); };
   const revealContent = () => { replay(root, 'content-revealing'); if (!calm) sound.uiReveal?.(); };
@@ -170,16 +176,17 @@ export function createIntro({ S, mode, rules: rules0 = 'classic', names, preview
   }
   async function play(n) { // n: match length of an online game
     if (busy || !open) return false; busy = true; if (n && MODES[n] && n !== m) { m = n; render(); }
-    leaving = true; onPlay(m); await expand(); replay($('flash'), 'go'); (sound.gameOpen || sound.boom)(); S.home(0); onArrive(m); return true;
+    leaving = true; onPlay(m); await expand(); if (!show) replay($('flash'), 'go'); (sound.gameOpen || sound.boom)(); S.home(0); onArrive(m); return true;
   }
-  async function back_() { if (open) return; onMenu(); render(); leaving = false; aim(true); await shrink(); }
+  async function back_() { if (open) return; onMenu(); show?.open(); render(); leaving = false; aim(true); await shrink(); }
   async function visit(world, done = onLogin, beforeExpand) { // open the login or profile world through the same portal window
     if (busy || !open) return; busy = true; root.classList.add('is-transitioning'); await animate(v => { maskScale = 1 - v; rush = v; }, 300);
+    if (show) { show.close(); S.pause(false); }
     if (world) { S.world(world); document.body.classList.add('login-on'); }
     beforeExpand?.();
     await expand(1000); done();
   }
-  async function home(onClosed) { document.body.classList.remove('login-on'); await shrink(850); await animate(v => { maskScale = 1 - v; }, 260); onClosed?.(); S.world(null); render(); aim(true); await revealMask(); }
+  async function home(onClosed) { document.body.classList.remove('login-on'); await shrink(850); await animate(v => { maskScale = 1 - v; }, 260); onClosed?.(); S.world(null); if (show) { show.open(); S.pause(true); } render(); aim(true); await revealMask(); }
 
   // ---- pointer
   const mouse = { x: -200, y: -200, on: false }, orbit = { x: -200, y: -200 };
@@ -196,6 +203,7 @@ export function createIntro({ S, mode, rules: rules0 = 'classic', names, preview
 
   // ---- preloader: smooth 1% -> 100% ramp with rising tick + completion chime
   async function preload(load) {
+    show?.load();
     render(); aim(true); startLoop(); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('live'))); // the count appears once frames flow
     sound.unlock?.();
     const quick = performance.getEntriesByType?.('navigation')[0]?.type === 'back_forward';
@@ -209,6 +217,7 @@ export function createIntro({ S, mode, rules: rules0 = 'classic', names, preview
       shotAt = performance.now();
       return;
     }
+    if (show) { const go = load; load = f => { let p = 0, q = 0; const t = () => f(Math.min(p, .9) + q * .1); show.ready.then(() => { q = 1; t(); }); go(v => { p = v; t(); }); }; }
     let loaded = 0, shown = .01, last = performance.now(), lastTickAt = 0, lastPct = 0;
     load(v => { loaded = v; });
     const t0 = performance.now(), total = calm ? 1 : 1550;
@@ -240,5 +249,5 @@ export function createIntro({ S, mode, rules: rules0 = 'classic', names, preview
     setTimeout(() => $('preloader-count')?.remove(), 500); ready = true;
     await wait(calm ? 0 : 60); await revealMask(); document.body.classList.add('intro-ready'); shotAt = performance.now(); busy = false; await wait(calm ? 0 : 120); revealContent();
   }
-  return { preload, back: back_, play, visit, home, setRules, get rules() { return rules; }, get size() { return m; }, get busy() { return busy; }, get open() { return open; }, refresh: () => open && render(), chip: () => { $('chip').textContent = news() || LOOK[rules][m].chip; } };
+  return { preload, show, back: back_, play, visit, home, setRules, get rules() { return rules; }, get size() { return m; }, get busy() { return busy; }, get open() { return open; }, refresh: () => open && render(), chip: () => { $('chip').textContent = news() || LOOK[rules][m].chip; } };
 }

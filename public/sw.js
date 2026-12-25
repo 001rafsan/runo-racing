@@ -12,13 +12,13 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 const mine = u => u.origin === location.origin && u.pathname.startsWith(B);
 // the page tells which files it loaded before this worker took over, so the first visit is cached too
 self.addEventListener('message', e => {
-  const list = (e.data?.cache || []).filter(s => { try { const u = new URL(s); return mine(u) && FILE.test(rel(u)); } catch { return false; } });
+  const list = (e.data?.cache || []).filter(s => { try { const u = new URL(s); return mine(u) && FILE.test(rel(u)) && !u.pathname.endsWith('.mp4'); } catch { return false; } });
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(list.map(u => c.match(u).then(hit => hit || c.add(u).catch(() => {}))))));
 });
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || !mine(u)) return;
-  const p = rel(u); if (p === '/ws' || p === '/sw.js') return;
+  const p = rel(u); if (p === '/ws' || p === '/sw.js' || p.endsWith('.mp4')) return; // films are asked for in parts: leave them to the browser
   if (r.mode === 'navigate') { // network first, the saved page when offline (any game link opens the game)
     const admin = p.startsWith('/admin');
     e.respondWith((async () => {
