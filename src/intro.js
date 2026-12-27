@@ -126,6 +126,8 @@ export function createIntro({ S, onCar, mode, show: film = null, rules: rules0 =
   function aim(now) {
     if (show?.on) return;
     if (leaving) return S.home(5);
+    // with a mood the whole table is the picture: it stands right of the words and breathes a little
+    if (vibe) { const t = performance.now() / 1000, tall = L.tall, z = (tall ? .96 : .90) + .018 * Math.sin(t * .19); return S.view(L.W / 2, L.H * (tall ? .5 : .46), z, tall ? 0 : W * .165 + rotY * .5 + 7 * Math.sin(t * .23), (tall ? H * .015 : H * .005) - rotX * .4, now ? 0 : 5); }
     const b = portalBox || measurePortal(), q = S.slots[MODES[m].seats[shot]] || S.slots[0], size = q.h * 1.13;
     S.view(q.x, q.y - q.h * .49, b.width * 1.12 / (size * L.k), b.left + b.width / 2 - W / 2, b.top + b.height / 2 - H / 2, now ? 0 : 5);
   }
@@ -146,7 +148,7 @@ export function createIntro({ S, onCar, mode, show: film = null, rules: rules0 =
     document.querySelectorAll('#rules-switch button').forEach(b => { const on = b.dataset.rules === rules; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
     if (switching) replay($('modes'), 'is-switching');
     vibe?.render({ n: m, look: K, label: M.label, sub: M.sub, news: news() });
-    if (show) { show.set(m); onPick?.(m); } else preview(m);
+    if (show) { show.set(m); onPick?.(m); } else { preview(m); if (vibe) S.chars.hide?.(0, true); }
   }
   const revealMask = () => { replay(root, 'mask-revealing'); maskScale = 0; if (!calm) sound.portalOpen?.(); return animate(v => { maskScale = v; }, 1050); };
   const revealContent = () => { replay(root, 'content-revealing'); if (!calm) sound.uiReveal?.(); };

@@ -1,7 +1,7 @@
 /* The menu in a game's own mood (vibe.js): full-screen picture, big title on the left, a strip along the bottom.
    Each game sets --v-font, --v-hot (start button), --v-ink (text on it), --v-r (corner size) and --v-skew. */
-@font-face { font-family: "Kanit It"; src: url("/fonts/Kanit-900i.woff2") format("woff2"); font-weight: 900; font-display: swap; }
-.vibe { --v-font: "Kanit It"; --v-hot: #ff6a1f; --v-ink: #140800; --v-r: 4px; --v-skew: -10deg; --v-a: #ff6a1f; --v-b: #2c6fb8; --v-case: uppercase; --v-track: -.035em; --v-panel: rgba(8, 9, 13, .62); --v-edge: rgba(255, 255, 255, .16); }
+@font-face { font-family: "Vibe Title"; src: url("/fonts/title.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+.vibe { --v-font: "Vibe Title"; --v-hot: #ff6a1f; --v-ink: #140800; --v-r: 4px; --v-skew: -10deg; --v-a: #ff6a1f; --v-b: #2c6fb8; --v-case: uppercase; --v-track: -.035em; --v-panel: rgba(8, 9, 13, .62); --v-edge: rgba(255, 255, 255, .16); }
 .vibe #cursor { display: none !important; } @media (hover: hover) and (pointer: fine) { .vibe.menu-on:not(:has(dialog[open], #account.on)), .vibe.menu-on:not(:has(dialog[open], #account.on)) #intro * { cursor: auto !important; } .vibe.menu-on:not(:has(dialog[open])) #intro button { cursor: pointer !important; } }
 .v-film #act.under { z-index: 9; }
 #intro .v-shade { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity .6s;
@@ -72,3 +72,24 @@ body.vibe:not(.intro-ready) :is(.v-main, .v-foot) { opacity: 0; } .vibe .v-main,
 @media (max-width: 640px) { .action-game .vibe .room-bar { display: none !important; } }
 #intro:not(.live) .chrome { opacity: 0; } .vibe .mode b { position: relative; font-weight: inherit; }
 .vibe .chip { display: inline-block !important; }
+
+/* a table game: the real table stands behind the menu, a little lighter than a film */
+.vibe:not(.v-film) .v-shade { background: linear-gradient(90deg, rgba(5, 6, 10, .86), rgba(5, 6, 10, .5) 32%, rgba(5, 6, 10, 0) 60%), linear-gradient(0deg, rgba(5, 6, 10, .9), rgba(5, 6, 10, .4) 20%, rgba(5, 6, 10, 0) 38%), linear-gradient(180deg, rgba(5, 6, 10, .55), rgba(5, 6, 10, 0) 16%) !important; } #intro .v-shade { z-index: 1; }
+.vibe:not(.v-film) #title { font-size: min(calc(62vw / var(--n, 6)), 23vh, 210px); } .vibe:not(.v-film) .mode { width: auto; min-width: 112px; padding: 8px 18px; } .vibe:not(.v-film) .mode b { font-size: 18px; }
+
+.vibe:not(.v-film) #mode-facts { width: 320px; } .vibe:not(.v-film) .fact:nth-child(n+3):not(:last-child) { display: none; } .vibe:not(.v-film) .v-side { margin-bottom: 4px; }
+
+@media (max-width: 640px) { .vibe:not(.v-film) #title { font-size: min(calc(130vw / var(--n, 6)), 13vh, 100px); } .vibe:not(.v-film) { --foot: 104px; } .vibe:not(.v-film) .v-side { display: none; } .vibe:not(.v-film) .mode { flex: 1; min-width: 88px; height: 62px; } .vibe:not(.v-film) .mode small { display: block; } }
+@media (max-width: 900px) { .vibe:not(.v-film) .v-side { display: none; } }
+
+/* the same mood inside the game: buttons, cards of text, messages */
+.vibe #acts .act { border-radius: calc(var(--v-r) * 1.7); background: var(--v-hot); color: var(--v-ink); font-weight: 800; box-shadow: 0 0 0 2px #0009, 0 14px 30px -8px #000c, inset 0 2px 0 #ffffff59, inset 0 -5px 0 #0000002e; } .vibe #acts .act.alt { background: #f3f4f7; color: #14151a; } .vibe #acts .act.red { background: #d92b45; color: #fff; } .vibe #acts .act.blue { background: #2a6fe0; color: #fff; } .vibe #acts .act.green { background: #1f9d4d; color: #fff; }
+.vibe #info, .vibe #score { border-radius: calc(var(--v-r) * 1.4); background: var(--v-hud, #0b0c11d9); box-shadow: inset 3px 0 0 var(--v-hot), 0 10px 34px #0009; } .vibe #info b, .vibe #score b { color: var(--v-hot); } .vibe #info h4 { font-family: var(--v-font), "Anek Bangla"; }
+.vibe #toast span { background: var(--v-hot); color: var(--v-ink); font-weight: 700; border-radius: var(--v-r); transform: skewX(var(--v-skew)); box-shadow: 0 10px 30px #0008; } .vibe #roll { border-radius: calc(var(--v-r) * 2 + 8px); } .vibe #chat-toggle { border-radius: calc(var(--v-r) * 1.4); }
+.vibe dialog .main { background: var(--v-hot); color: var(--v-ink); border-radius: calc(var(--v-r) * 1.6); } .vibe dialog h2 { font-family: var(--v-font), "Anek Bangla Variable", sans-serif; font-weight: 700; } .vibe dialog { border-radius: calc(var(--v-r) * 1.5 + 8px); }
+.th-home { background: url("/home/room.webp") center 35% / cover; } #themes:has([data-theme="home"]) { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 760px) { #themes:has([data-theme="home"]) { grid-template-columns: 1fr 1fr; } }
+/* the block world: a title cut from blocks, square buttons */
+.v-block #title { font-weight: 400; font-size: min(calc(46vw / var(--n, 6)), 17vh, 120px); letter-spacing: -.02em; line-height: 1.15; margin: 10px 0 6px; background: linear-gradient(#fff6ff 8%, #e6c4ff 42%, #a566f0 78%, #7a3bd0); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; filter: drop-shadow(0 .035em 0 #2a1150) drop-shadow(.035em 0 0 #2a1150) drop-shadow(-.035em 0 0 #2a1150) drop-shadow(0 -.035em 0 #2a1150) drop-shadow(0 .09em 0 #1a0a35) drop-shadow(0 12px 26px #0009); }
+.v-block .wordmark { font-weight: 400; font-size: 17px; } .v-block .wordmark b { font-weight: 400; } .v-block .cta { box-shadow: inset 0 3px 0 #fff8, inset 0 -5px 0 #5a2a9a88, 0 5px 0 #1a0a35 !important; }
+@media (max-aspect-ratio: 9/10) { .v-block #title { font-size: min(calc(84vw / var(--n, 6)), 60px); } }

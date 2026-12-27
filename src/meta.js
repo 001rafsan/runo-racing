@@ -15,7 +15,7 @@ const look = level => Object.fromEntries(WORLDS.map(w => [w.n, { ...w, facts: [.
 export default {
   // the menu's mood (vibe.js)
   vibe: {
-    name: 'race', motif: 'speed', start: 'রেস শুরু', order: WORLDS.map(w => w.n), vars: { font: '"Kanit It"', hot: '#ff6a1f', ink: '#160800' },
+    name: 'race', motif: 'speed', start: 'রেস শুরু', order: WORLDS.map(w => w.n), vars: { hot: '#ff6a1f', ink: '#160800' },
     garage: { key: KEY, title: 'গাড়ি বেছে নাও', bars: ['গতি', 'গ্রিপ', 'বাঁক'], list: GARAGE, only: [9, 10, 11, 5] },
     keys: [['Enter', 'শুরু'], ['← →', 'রাস্তা'], ['↑ ↓', 'গাড়ি'], ['Shift', 'বুস্ট'], ['Space', 'ড্রিফট'], ['C', 'ক্যামেরা'], ['RUNO', 'গাড়ির রেস']],
   },
