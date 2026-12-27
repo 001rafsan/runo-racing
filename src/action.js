@@ -30,7 +30,7 @@ function build(o) {
   s.job = load(f).then(g => s.live ? f ? g.race({ ...o, mode: o.rules !== 'quick' ? 2 : 4, rules: 'classic' }, hooks) : g.wild(o, hooks) : null).then(g => { if (!s.live) { g?.stop(); return null; } s.game = g; setTimeout(wake, 30); return g; }); s.job.catch(() => { if (slot === s) slot = null; }); return s;
 }
 let inside = false; if (import.meta.env.DEV) globalThis.slot_ = () => slot;
-export const preload = (m, o) => { if (inside) return; if (small || !o) load(formula(m)).then(k => k.warm(WORLD[m])).catch(() => {}); else if (build(o).game) wake(); };
+export const preload = (m, o) => { if (inside) return; if (!small && o) build(o).job.catch(() => {}); load(formula(m)).then(k => k.warm(WORLD[m])).catch(() => {}).then(() => o?.show?.free(m)); }; // the menu's film comes after the game's own files
 // the click: the world wakes up while the window is still opening
 export function open(o) { const s = build(o); inside = s.hurry = true; if (s.game) { s.in = true; s.game.enter(o); } }
 export function start(o) {
