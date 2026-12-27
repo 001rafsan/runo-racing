@@ -4,6 +4,7 @@ import { cardMaterial, rng } from './cards.js';
 import META from './meta.js';
 import { L } from './scene.js';
 import { createShow } from './show.js';
+import { createVibe } from './vibe.js';
 
 const $ = id => document.getElementById(id), PI = Math.PI;
 const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
@@ -52,9 +53,10 @@ function windowPath(g, cx, cy, w, h, r, rx, ry) { // rounded rect tilted in fake
   g.closePath();
 }
 
-export function createIntro({ S, mode, show: film = null, rules: rules0 = 'classic', names, preview, onPick, onPlay, onArrive, onMenu, onLogin, onRules, sound, news = () => '' }) {
+export function createIntro({ S, onCar, mode, show: film = null, rules: rules0 = 'classic', names, preview, onPick, onPlay, onArrive, onMenu, onLogin, onRules, sound, news = () => '' }) {
   const root = $('intro'), cv = $('portal-canvas'), g = cv.getContext('2d'), portal = $('portal'), cursor = $('cursor');
   const show = film && createShow(film); if (show) for (const [id, t] of [['m-home', film.home], ['next-label', film.label], ['rs-label', film.level]]) if (t && $(id)) $(id).textContent = t;
+  const vibe = META.vibe && createVibe(root, META.vibe, { show, onCar }), order = META.vibe?.order || Object.keys(MODES).map(Number), at = n => order.indexOf(n);
   let m = MODES[mode] ? +mode : +Object.keys(MODES).pop(), rules = LOOK[rules0] ? rules0 : 'classic', open = true, busy = true, ready = false, W = 0, H = 0;
   let maskScale = 0, expansion = 0, glow = 0, rush = 1, rotX = 0, rotY = 0, toX = 0, toY = 0, shot = 0, shotAt = 0;
   const lights = {}, light = (k, r = rules) => lights[r + k] ??= paintLight(LOOK[r][k].light), coarse = matchMedia('(pointer: coarse)').matches; let from = light(m), to = from, fade = 1;
@@ -66,9 +68,9 @@ export function createIntro({ S, mode, show: film = null, rules: rules0 = 'class
   const R = rng(31), spawn = (c, z) => { const a = R() * PI * 2, q = .34 + R() * .75; return Object.assign(c, { x: Math.cos(a) * q * 1.5, y: Math.sin(a) * q, z, rot: R() * 7, vr: (R() - .5) * .5, flip: R() * 7, vf: .25 + R() * .7, face: Math.floor(R() * 10) }); };
   const cards = Array.from({ length: coarse ? 12 : 16 }, (_, i, n = coarse ? 12 : 16) => spawn({ n: i }, .15 + i / n * 1.7));
 
-  let portalBox = null;
-  function measurePortal() { portalBox = portal.getBoundingClientRect(); }
-  function resize() { const d = Math.min(devicePixelRatio || 1, 1.25); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); measurePortal(); }
+  let portalBox = null; // with a mood the "window" is only where the picture's hero should stand: right of the title
+  function measurePortal() { portalBox = vibe ? (innerWidth <= 640 ? { left: innerWidth * .14, top: innerHeight * .24, width: innerWidth * .72, height: innerHeight * .4 } : { left: innerWidth * .56, top: innerHeight * .15, width: Math.min(innerWidth * .36, innerHeight * .62), height: innerHeight * .62 }) : portal.getBoundingClientRect(); return portalBox; }
+  function resize() { const d = vibe ? Math.min(devicePixelRatio || 1, 1) : Math.min(devicePixelRatio || 1, 1.25); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); measurePortal(); }
   addEventListener('resize', resize); resize();
 
   // cards fade out where there is text, once the menu has settled
@@ -95,8 +97,9 @@ export function createIntro({ S, mode, show: film = null, rules: rules0 = 'class
     if (!open) { raf = 0; return; }
     raf = requestAnimationFrame(frame);
     if (document.hidden) return;
-    if (show) { /* cars fly here, no cards to paint */ } else if (!backs[rules]) backs[rules] = sprite('x', 'back', rules); else paintOne(); const dt = Math.min(40, now - (frame.t ?? now)); frame.t = now;
+    if (vibe || show) { /* no cards to paint */ } else if (!backs[rules]) backs[rules] = sprite('x', 'back', rules); else paintOne(); const dt = Math.min(40, now - (frame.t ?? now)); frame.t = now;
     const k = Math.min(1, dt * .009); rotX += (toX - rotX) * k; rotY += (toY - rotY) * k; fade = Math.min(1, fade + dt / 800);
+    if (vibe) { vibe.draw(g, W, H, dt, { x: rotY, y: rotX, rush, expansion, veil: 1 - glow, a: LOOK[rules][m].light[0], b: LOOK[rules][m].light[1] }); if (ready && !busy && !show && now - shotAt > 4200 && MODES[m].seats.length > 1) nextShot(now); aim(); return; }
     for (const c of cards) { c.z -= dt / 1000 * (calm ? 0 : .012 + rush * .95); c.rot += c.vr * dt / 1000 * (1 + rush * 3); c.flip += c.vf * dt / 1000 * (1 + rush * 3); if (c.z < .1) spawn(c, 1.85); }
 
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
@@ -105,9 +108,9 @@ export function createIntro({ S, mode, show: film = null, rules: rules0 = 'class
     drawCards(dt, false, 1);
     const sh = g.createLinearGradient(0, H * .52, 0, H); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.88)'); g.fillStyle = sh; g.fillRect(0, H * .52, W, H * .48);
 
-    const b = portalBox || (portalBox = portal.getBoundingClientRect()), e = expansion, cx = b.left + b.width / 2, cy = b.top + b.height / 2, bw = b.width * maskScale, bh = b.height * maskScale;
+    const b = portalBox || measurePortal(), e = expansion, cx = b.left + b.width / 2, cy = b.top + b.height / 2, bw = b.width * maskScale, bh = b.height * maskScale;
     const w = bw + (W - bw) * e, h = bh + (H - bh) * e, s = maskScale, x = cx + (W / 2 - cx) * e, y = cy + (H / 2 - cy) * e;
-    if (show?.on) { const q = 1 + .1 * (1 - e), W_ = (b.width + (W - b.width) * e) * q, H_ = (b.height + (H - b.height) * e) * q; show.box(x - W_ / 2 + rotY * .35 * (1 - e), y - H_ / 2 - rotX * .35 * (1 - e), W_, H_); }
+
     if (w > 1 && h > 1) {
       windowPath(g, x, y, w, h, b.width * .25 * (1 - e) * Math.max(s, e), rotX * (1 - e), rotY * (1 - e));
       if (e < 1) { g.save(); g.lineJoin = 'round'; g.strokeStyle = LOOK[rules][m].light[0]; for (let i = 1; i <= 4; i++) { g.globalAlpha = .16 * (1 - e) / i; g.lineWidth = i * i * 5.2 * Math.min(1, b.width / 300); g.stroke(); } g.restore(); }
@@ -123,10 +126,10 @@ export function createIntro({ S, mode, show: film = null, rules: rules0 = 'class
   function aim(now) {
     if (show?.on) return;
     if (leaving) return S.home(5);
-    const b = portalBox || (portalBox = portal.getBoundingClientRect()), q = S.slots[MODES[m].seats[shot]] || S.slots[0], size = q.h * 1.13;
+    const b = portalBox || measurePortal(), q = S.slots[MODES[m].seats[shot]] || S.slots[0], size = q.h * 1.13;
     S.view(q.x, q.y - q.h * .49, b.width * 1.12 / (size * L.k), b.left + b.width / 2 - W / 2, b.top + b.height / 2 - H / 2, now ? 0 : 5);
   }
-  let leaving = false, changing = false, wanted = false;
+  let leaving = false, changing = false, wanted = false, later = null; const catchUp = () => { const l = later; later = null; if (l) change(...l); }; // a choice made while the menu was still moving comes next
   function heading() {
     if (show) { $('next-number').textContent = ''; $('next-name').textContent = show.info(m).name; if (ready) replay(root, 'caption'); return; }
     const seat = MODES[m].seats[shot]; $('next-number').textContent = `[0${seat}]`; $('next-name').textContent = names()[seat]; if (ready) replay(root, 'caption');
@@ -139,9 +142,10 @@ export function createIntro({ S, mode, show: film = null, rules: rules0 = 'class
     portal.setAttribute('aria-label', `${M.label}, ${R.name} নিয়মে খেলা শুরু`);
     const facts = K.facts || [['প্রতিপক্ষ', M.seats.map(s => names()[s]).join(', ')], [META.piece || 'গুটি', R.cards], K.extra, R.last];
     $('mode-facts').replaceChildren(...facts.map(([k, v]) => { const d = document.createElement('div'); d.className = 'fact'; d.append(Object.assign(document.createElement('dt'), { textContent: k }), Object.assign(document.createElement('dd'), { textContent: v })); return d; }));
-    $('modes').replaceChildren(...Object.keys(MODES).map(Number).map(n => { const b = document.createElement('button'); b.className = 'mode' + (n === m ? ' active' : ''); b.type = 'button'; b.setAttribute('aria-pressed', n === m); b.append(MODES[n].label, Object.assign(document.createElement('small'), { textContent: MODES[n].sub })); b.onclick = () => choose(n); return b; }));
+    $('modes').replaceChildren(...order.map(n => { const b = document.createElement('button'); b.dataset.n = n; b.className = 'mode' + (n === m ? ' active' : ''); b.type = 'button'; b.setAttribute('aria-pressed', n === m); b.append(MODES[n].label, Object.assign(document.createElement('small'), { textContent: MODES[n].sub })); b.onclick = () => choose(n); return b; }));
     document.querySelectorAll('#rules-switch button').forEach(b => { const on = b.dataset.rules === rules; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
     if (switching) replay($('modes'), 'is-switching');
+    vibe?.render({ n: m, look: K, label: M.label, sub: M.sub, news: news() });
     if (show) { show.set(m); onPick?.(m); } else preview(m);
   }
   const revealMask = () => { replay(root, 'mask-revealing'); maskScale = 0; if (!calm) sound.portalOpen?.(); return animate(v => { maskScale = v; }, 1050); };
@@ -149,18 +153,18 @@ export function createIntro({ S, mode, show: film = null, rules: rules0 = 'class
 
   // a new table size slides the text up (bigger table) or down (smaller); a new rule set flips the whole look
   async function change(n, r, dir) {
-    if (busy || (n === m && r === rules)) return; busy = changing = true; toX = toY = 0; root.dataset.dir = dir; sound.special(); root.classList.remove('content-revealing', 'mask-revealing', 'caption'); root.classList.add('is-leaving-mode');
+    if (busy && open && !leaving && (changing || !ready)) later = [n, r, dir]; if (busy || (n === m && r === rules)) return; busy = changing = true; toX = toY = 0; root.dataset.dir = dir; sound.special(); root.classList.remove('content-revealing', 'mask-revealing', 'caption'); root.classList.add('is-leaving-mode');
     if (r !== rules) { replay(root, 'rules-flip'); replay($('rules-switch'), 'flip'); } else root.classList.remove('rules-flip');
     await animate(v => { maskScale = 1 - v; rush = v * (r !== rules ? .9 : .5); }, 480);
     if (r !== rules) { rules = r; deck = deckOf(r); for (const c of cards) c.face = Math.floor(R() * 10); onRules?.(r); }
     m = n; from = to; to = light(n); fade = 0; render(true); aim(true); root.classList.remove('is-leaving-mode');
-    const open_ = revealMask(); animate(v => { rush = .5 * (1 - v); }, 900); await wait(100); revealContent(); await open_; busy = changing = false; if (wanted) { wanted = false; play(); }
+    const open_ = revealMask(); animate(v => { rush = .5 * (1 - v); }, 900); await wait(100); revealContent(); await open_; busy = changing = false; if (wanted) { wanted = false; play(); } else catchUp();
   }
-  const choose = n => change(n, rules, n > m ? 'up' : 'down');
+  const choose = n => change(n, rules, at(n) > at(m) ? 'up' : 'down');
   const setRules = r => change(m, r, r === VARIANTS[1] ? 'up' : 'down');
   document.querySelectorAll('#rules-switch button').forEach(b => { b.onclick = () => setRules(b.dataset.rules); });
   // phones: the switch sits with the title; wider screens: its own column on the right
-  const sw = $('rules-switch'), narrow = matchMedia('(max-width: 640px)'), place = () => {
+  const sw = $('rules-switch'), narrow = matchMedia('(max-width: 640px)'), place = () => { if (vibe) { /* it stays by the start button */ } else
     if (narrow.matches) root.querySelector('.content > div').prepend(sw); else root.querySelector('.content').before(sw);
     requestAnimationFrame(() => { const [a, b] = sw.querySelectorAll('button'), t = sw.querySelector('.rs-track'); t.style.setProperty('--w0', a.offsetWidth + 'px'); t.style.setProperty('--w1', b.offsetWidth + 'px'); t.style.setProperty('--x1', b.offsetLeft - a.offsetLeft + 'px'); });
   };
@@ -200,7 +204,7 @@ export function createIntro({ S, mode, show: film = null, rules: rules0 = 'class
   document.documentElement.addEventListener('mouseleave', () => { cursor.classList.remove('is-visible'); toX = toY = 0; });
   portal.addEventListener('pointerenter', e => e.pointerType !== 'touch' && cursor.classList.add('is-enter')); portal.addEventListener('pointerleave', () => cursor.classList.remove('is-enter'));
   portal.onclick = $('play').onclick = () => play();
-  addEventListener('keydown', e => { if (e.key === 'Enter' && open && ready && !document.querySelector('dialog[open]') && !e.target.closest?.('button,a')) play(); });
+  addEventListener('keydown', e => { if (vibe && open && ready && !busy && !document.querySelector('dialog[open], #account.on') && !e.target.closest?.('input,select,textarea')) { if (vibe.key(e)) return e.preventDefault(); if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); return choose(order[(at(m) + (e.key === 'ArrowRight' ? 1 : -1) + order.length) % order.length]); } } if (e.key === 'Enter' && open && ready && !document.querySelector('dialog[open]') && (!e.target.closest?.('button,a') || vibe && e.target.closest('.mode,.v-car'))) { e.preventDefault(); play(); } });
 
   // ---- preloader: smooth 1% -> 100% ramp with rising tick + completion chime
   async function preload(load) {
@@ -234,7 +238,7 @@ export function createIntro({ S, mode, show: film = null, rules: rules0 = 'class
         shown = Math.min(1, shown + Math.min(stepCap, (target - shown) * (1 - Math.exp(-dt * .014)) + (t >= 1 && loaded >= 1 ? stepCap : 0)));
         const pct = Math.max(1, Math.min(100, Math.round(shown * 100)));
         if (pct !== lastPct) {
-          valEl.textContent = pct;
+          valEl.textContent = pct; vibe?.load(pct / 100);
           if (!calm && pct < 100 && now - lastTickAt >= 55) { lastTickAt = now; sound.loadTick?.(pct / 100); }
           lastPct = pct;
         }
@@ -248,7 +252,7 @@ export function createIntro({ S, mode, show: film = null, rules: rules0 = 'class
     animate(v => { rush = 1.25 * (1 - v); glow = .9 + v * .1; }, 1300);
     $('preloader-count').classList.add('is-leaving'); $('floating-logo').classList.add('is-docked'); document.body.classList.add('preload-complete');
     setTimeout(() => $('preloader-count')?.remove(), 500); ready = true;
-    await wait(calm ? 0 : 60); await revealMask(); document.body.classList.add('intro-ready'); shotAt = performance.now(); busy = false; await wait(calm ? 0 : 120); revealContent();
+    await wait(calm ? 0 : 60); await revealMask(); document.body.classList.add('intro-ready'); shotAt = performance.now(); busy = false; await wait(calm ? 0 : 120); revealContent(); catchUp();
   }
-  return { preload, show, back: back_, play, visit, home, setRules, get rules() { return rules; }, get size() { return m; }, get busy() { return busy; }, get open() { return open; }, refresh: () => open && render(), chip: () => { $('chip').textContent = news() || LOOK[rules][m].chip; } };
+  return { preload, show, back: back_, play, visit, home, setRules, get rules() { return rules; }, get size() { return m; }, get busy() { return busy; }, get open() { return open; }, refresh: () => open && render(), chip: () => { if (vibe && show && !news()) return; $('chip').textContent = news() || LOOK[rules][m].chip; } };
 }

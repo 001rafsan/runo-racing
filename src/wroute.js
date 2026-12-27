@@ -9,6 +9,12 @@ const DEF = {
   inferno: { name: 'INFERNO ROAD', half: 5.4, wall: [7.4, 7.4], sea: 0, R: t => 640 + 74 * sin(3 * t + 1) + 44 * sin(5 * t + .4) + 17 * sin(9 * t + 2), y: u => 3.3 + .9 * sin(u * PI * 6 + 1), at: { light: .085, erupt: .13, rocks: [.215, .30], wave: [.355, .425], jump: .52, fire: [.60, .68], tunnel: [.735, .825] } },
   jungle: { name: 'MONSOON STAGE', half: 3.7, wall: [5.6, 5.6], sea: -7.5, R: t => 330 + 62 * sin(2 * t + .6) + 48 * sin(5 * t + 1.4) + 25 * sin(8 * t) + 9 * sin(13 * t + 2), y: u => 4 + 3.2 * sin(u * PI * 4 + .4) + 1.6 * sin(u * PI * 10), at: { bridge: [.10, .142], fall: .121 } },
   lake: { name: 'EMERALD LAKE', half: 13, wall: [26, 26], sea: 0, R: t => 520 + 90 * sin(2 * t + 1) + 58 * sin(3 * t + 2.2) + 26 * sin(6 * t), y: () => 0, at: {} },
+  // a ring road round a big city: long streets, a flyover, a lake
+  dhaka: { name: 'DHAKA NIGHT RUN', half: 6.6, wall: [9, 9], sea: .6, R: t => 405 / ((abs(cos(t)) ** 8 + abs(sin(t)) ** 8) ** .125) + 24 * sin(4 * t + .8) + 20 * sin(7 * t + 2), y: u => 3 + 8.6 * (step(.26, .335, u) - step(.43, .505, u)), at: { metro: [.03, .235], fly: [.26, .505], lake: [.56, .72], old: [.75, .97] } },
+  // a mountain pass above a valley: villages, blossom, red gates, a tunnel
+  japan: { name: 'SAKURA PASS', half: 5.2, wall: [7.2, 7.2], sea: 0, R: t => 415 + 66 * sin(2 * t + .4) + 52 * sin(3 * t + 1) + 28 * sin(5 * t + 2) + 9 * sin(9 * t), y: u => 24 + 11 * sin(u * PI * 2 + .5) + 2.6 * sin(u * PI * 6), at: { town: [.015, .15], gates: [.20, .255], blossom: [.27, .47], tunnel: [.52, .60], town2: [.66, .80], blossom2: [.84, .97] } },
+  // round a lake between high mountains at sunset; the water is on the left, inside
+  sera: { name: 'PASSO TRAMONTO', half: 5.2, wall: [7.2, 7.2], sea: 0, R: t => 480 + 58 * sin(2 * t) + 44 * sin(3 * t + 2) + 25 * sin(6 * t + 1) + 9 * sin(10 * t), y: u => 10 + 5 * sin(u * PI * 2 + 2) + 1.8 * sin(u * PI * 8), at: { town: [.02, .15], cypress: [.17, .33], tunnel: [.36, .44], town2: [.55, .67], vines: [.70, .90] } },
 };
 export function makeRoute(key) {
   const D = DEF[key], ds = 2, P = []; for (let i = 0; i < 4000; i++) { const t = -i / 4000 * PI * 2, r = D.R(t); P.push([r * cos(t), r * sin(t)]); }
@@ -43,8 +49,13 @@ export function makeRoute(key) {
       let h = y - .25 + max(0, a - 10) * (.10 + .16 * n) + (nn - .4) * min(4, max(0, a - 10) * .2); h = min(h, 58 + n * 20); h += step(34, 170, a) * max(0, fbm(x * .008 + 3, z * .008, 4) - .32) * 190; const g = tun(o.i); if (lavaAt(o.i) > 0) h = mix(h, Y[w(gap[0] - 41)] - 2.8 + max(0, a - 34) * .12, lavaAt(o.i)); return g > 0 ? mix(h, y + 15 + n * 12 + a * .2, g) : h;
     }
     if (key === 'jungle') { let h = y - .22 + (nn - .4) * min(1.6, max(0, a - 6) * .25) + max(0, a - 9) * (.10 + .30 * n) * (o.d > 0 ? .55 : 1); h = min(h, y + 26); const g = step(5, 1, abs(o.i + o.f - (T.at.bridge[0] + T.at.bridge[1]) / 2) * st / 9 - 1.2); return a < 260 ? mix(h, -9.5 + n * 2 + max(0, abs(o.i - (T.at.bridge[0] + T.at.bridge[1]) / 2) * st - 26) * .55, g * step(300, 60, a)) : h; }
+    if (key === 'dhaka') { const k = lakeAt(o.i) * (o.d > 0 ? 1 : 0); return mix(2.72, 2.72 - clamp((a - 19) * .55, 0, 6.2) + clamp((a - 190) * .4, 0, 6.2), k) + (nn - .5) * .1 * step(12, 30, a); }
+    if (key === 'japan' || key === 'sera') { const up = (key === 'japan') === (o.d < 0), fl = flatAt(o.i), e = max(0, a - 9 - 22 * fl), g = tun(o.i); let h = y - .28 + (nn - .45) * min(3.2, e * .2); if (up) { h += e * (.22 + .50 * n) * step(0, 22, e); h = min(h, y + 70 + n * 60); if (key === 'sera') h += step(60, 330, a) * max(0, fbm(x * .006 + 3, z * .006, 4) - .30) * 420; } else { h -= e * (.26 + .34 * n); h = max(h, key === 'sera' ? -9 + n * 4 : -7 + n * 9 + step(170, 420, a) * n * 60); } return g > 0 ? mix(h, y + 14 + n * 12 + (up ? a * .25 : -max(0, a - 9) * .5), g) : h; }
     const s = T.shore(o.i, o.d > 0 ? 1 : -1), q = a - s; return q < 0 ? max(-11, q * .17 * (.6 + n)) + (nn - .5) * min(1.8, -q * .12) : min(q * .16, 5) + max(0, q - 16) * (.16 + .55 * n) * (hypot(x, z) > 560 ? 1.3 : .55) * step(170, 40, max(0, q - 160)) + (nn - .4) * min(3, q * .2);
   };
+  // how much of a stretch one is in: 0 outside, 1 inside, soft at the ends
+  T.in = (k, i, soft = 12) => { const r = at[k]; return r ? step(r[0] - soft, r[0] + soft, i) * step(r[1] + soft, r[1] - soft, i) : 0; };
+  const lakeAt = i => T.in('lake', i, 14), flatAt = i => max(T.in('town', i), T.in('town2', i));
   const tun = i => { const r = T.at.tunnel; return r ? step(r[0] - 1, r[0] + 3, i) * step(r[1] + 1, r[1] - 3, i) : 0; }, lavaAt = i => { const g = gap; return g ? step(g[0] - 40, g[0] - 26, i) * step(g[1] + 40, g[1] + 24, i) : 0; };
   T.wall = i => { const b = at.bridge; return b ? mix(D.wall[0], 3.75, step(b[0] - 9, b[0] - 1, i) * step(b[1] + 9, b[1] + 1, i)) : D.wall[0]; }; T.tun = tun; T.lavaAt = lavaAt; if (at.light) { const p = T.pose(at.light, 92); T.head = { x: p.x, z: p.z }; }
   return T;

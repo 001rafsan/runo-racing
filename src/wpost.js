@@ -13,16 +13,23 @@ export function picture(A, { exposure = 1, bloom = [.2, 1, 1], samples = 2, goal
   const down = mat({ p: { value: null }, d: { value: new THREE.Vector2() } }, 'uniform sampler2D p; uniform vec2 d; varying vec2 u; vec3 g(vec2 o){ return textureLod(p,u+o*d,0.).rgb; } void main(){ gl_FragColor=vec4(g(vec2(0.))*.2+(g(vec2(-1.5,-.5))+g(vec2(.5,-1.5))+g(vec2(1.5,.5))+g(vec2(-.5,1.5)))*.2,1.); }');
   const join = mat({ p: { value: null }, q: { value: null }, d: { value: new THREE.Vector2() }, k: { value: bloom[1] } }, 'uniform sampler2D p,q; uniform vec2 d; uniform float k; varying vec2 u; vec3 g(vec2 o){ return textureLod(p,u+o*d,0.).rgb; } void main(){ vec3 s=(g(vec2(-1.,0.))+g(vec2(1.,0.))+g(vec2(0.,1.))+g(vec2(0.,-1.)))*.125+(g(vec2(-.7,-.7))+g(vec2(.7,-.7))+g(vec2(-.7,.7))+g(vec2(.7,.7)))*.125; gl_FragColor=vec4(textureLod(q,u,0.).rgb+s*k,1.); }');
   // k: pull of speed, w: under water, sh: sharpness
-  const U = { p: { value: rt.texture }, b: { value: up[0].texture }, z: { value: new THREE.Vector2() }, amt: { value: bloom[0] }, on, k: { value: 0 }, w: { value: 0 }, t: { value: 0 }, c: { value: new THREE.Vector2(.5, .54) }, sh: { value: .5 } };
-  const last = mat(U, `uniform sampler2D p,b; uniform vec2 z,c,on; uniform float amt,k,w,t,sh; varying vec2 u;
+  const U = { p: { value: rt.texture }, b: { value: up[0].texture }, z: { value: new THREE.Vector2() }, amt: { value: bloom[0] }, on, k: { value: 0 }, w: { value: 0 }, t: { value: 0 }, c: { value: new THREE.Vector2(.5, .54) }, sh: { value: .5 }, sun: { value: new THREE.Vector3(.5, .5, 0) }, sunC: { value: new THREE.Color(1, .9, .75) }, rn: { value: 0 }, ca: { value: 0 }, hz: { value: new THREE.Vector3(.5, .3, 0) } };
+  const last = mat(U, `uniform sampler2D p,b; uniform vec2 z,c,on; uniform float amt,k,w,t,sh,rn,ca; uniform vec3 sun,sunC,hz; varying vec2 u;
+    float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+    // drops on the glass: they sit, grow, some run down
+    vec2 lens(vec2 p,float n){ vec2 q=p*n, i=floor(q), f=fract(q)-.5; float r=h1(i), a=fract(r*9.+t*(.10+.22*r)); vec2 o=(vec2(h1(i+3.1),h1(i+7.7))-.5)*.62; o.y+=.25*step(.7,r)*(.5-a*a*1.6); vec2 d=(f-o)*vec2(1.,mix(1.,.72,step(.7,r))); float R=(.04+.11*h1(i+11.3))*step(1.-rn*.5,h1(i+5.9))*smoothstep(0.,.06,a)*smoothstep(1.,.7,a); return R>.001?d/n*smoothstep(R,R*.45,length(d)):vec2(0.); }
     vec3 T(vec2 g){ vec3 x=min(textureLod(p,min(g,1.-.5/z)*on,0.).rgb,vec3(9.)); return x/(1.+max(x.r,max(x.g,x.b))); }
-    void main(){ vec2 e=u-c, g=u; float r=dot(e,e), q=k*smoothstep(.03,.42,r); if(w>0.) g+=w*vec2(sin(u.y*21.+t*3.),cos(u.x*17.+t*2.4))*.006; vec3 s;
-      if(q>.0035){ s=vec3(0.); float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); for(int i=0;i<6;i++) s+=T(g-e*q*((float(i)+n)/6.)); s/=6.; }
+    void main(){ vec2 e=u-c, g=u; float r=dot(e,e), q=k*smoothstep(.03,.42,r); if(w>0.) g+=w*vec2(sin(u.y*21.+t*3.),cos(u.x*17.+t*2.4))*.006; vec3 s; float as=z.x/z.y;
+      if(rn>.01){ vec2 p=u*vec2(as,1.); vec2 d=lens(p,6.)+lens(p+3.7,13.); g-=d*vec2(1./as,1.)*2.4; g=clamp(g,.002,.998); }
+      if(hz.z>.01){ vec2 d=(u-hz.xy)*vec2(as,1.); float q_=hz.z*exp(-dot(d*vec2(6.5,4.2),d*vec2(6.5,4.2))); g+=q_*vec2(sin(u.y*210.-t*26.)+sin(u.y*121.+u.x*60.+t*19.),cos(u.x*170.+t*23.))*.0017; }
+      if(q>.0035){ s=vec3(0.); float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); for(int i=0;i<6;i++){ float f=(float(i)+n)/6.; s+=T(g-e*q*f)*mix(vec3(1.),vec3(2.*f,1.,2.-2.*f),ca); } s/=6.; }
       else { // smooth curve through the neighbouring pixels, then a little sharper than it came, never beyond its surroundings
         vec2 px=1./z, a=g*z, o=floor(a-.5)+.5, f=a-o, w0=f*(-.5+f*(1.-.5*f)), w1=1.+f*f*(-2.5+1.5*f), w2=f*(.5+f*(2.-1.5*f)), w3=f*f*(-.5+.5*f), wm=w1+w2, m=(o+w2/wm)*px, l=(o-1.)*px, h=(o+2.)*px;
         vec3 mm=T(m), lm=T(vec2(l.x,m.y)), hm=T(vec2(h.x,m.y)), ml=T(vec2(m.x,l.y)), mh=T(vec2(m.x,h.y)); float a0=wm.x*wm.y,a1=w0.x*wm.y,a2=w3.x*wm.y,a3=wm.x*w0.y,a4=wm.x*w3.y; s=(mm*a0+lm*a1+hm*a2+ml*a3+mh*a4)/(a0+a1+a2+a3+a4);
         vec3 lo=min(mm,min(min(lm,hm),min(ml,mh))), hi=max(mm,max(max(lm,hm),max(ml,mh))); s=clamp(s+(s-(lm+hm+ml+mh)*.25)*sh,lo*.88,hi*1.06+.002); }
-      s/=max(1.-max(s.r,max(s.g,s.b)),.09); s+=textureLod(b,g,0.).rgb*amt; float v=1.-.34*smoothstep(.16,.62,r); gl_FragColor=vec4(max(s*v,0.),1.);
+      s/=max(1.-max(s.r,max(s.g,s.b)),.09); s+=textureLod(b,g,0.).rgb*amt;
+      // light that comes past trees and roofs, and the small ghosts it leaves in the lens
+      if(sun.z>.01){ vec2 dv=sun.xy-u; vec3 ra=vec3(0.); float n=h1(gl_FragCoord.xy+t); for(int i=0;i<9;i++){ float f=(float(i)+n)/9.; ra+=min(textureLod(b,u+dv*f*.92,0.).rgb,vec3(3.))*(1.-f*.7); } s+=ra*(1./9.)*sun.z*.30*sunC/(1.+dot(dv,dv)*2.2); float vis=smoothstep(.15,1.2,dot(textureLod(b,sun.xy,0.).rgb,vec3(.34)))*sun.z; if(vis>.01){ vec2 ax=vec2(.5)-sun.xy; for(int i=0;i<4;i++){ float m=float(i), sz=.035+.03*mod(m*2.,3.); vec2 d=(u-sun.xy-ax*(.75+m*.42))*vec2(as,1.); float l=length(d)/sz; s+=vis*(smoothstep(1.,.86,l)*.018+smoothstep(.16,.0,abs(l-.95))*.022)*mix(vec3(1.,.72,.4),vec3(.45,.7,1.),fract(m*.37+.1)); } vec2 d=(u-sun.xy)*vec2(as,1.); s+=vis*sunC*.10*exp(-abs(d.y)*70.)*exp(-abs(d.x)*3.2); } } float v=1.-.34*smoothstep(.16,.62,r); gl_FragColor=vec4(max(s*v,0.),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy,vec2(41.31,289.1)))*43758.5453)-.5)/255.;

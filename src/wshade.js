@@ -2,6 +2,8 @@
 // (red), and straight down for the dark foot of the greenery (green). Ground, road and plants read it everywhere.
 import * as THREE from 'three';
 import { settle } from './wsky.js';
+// what the weather is doing, shared by cars, road and houses: how wet, how hard it rains, time, how dark (lamps on)
+export const WEATHER = { wet: { value: 0 }, rain: { value: 0 }, wt: { value: 0 }, night: { value: 0 } };
 export const SHADE = 'uniform sampler2D shd; uniform vec4 shB; float sunK=1.; vec2 shade(vec2 p){ return texture2D(shd,(p-shB.xy)/shB.zw).rg; }';
 // relief out of the brightness of a picture, without another picture
 const PAR = '#include <clipping_planes_pars_fragment>'; export const bumpy = s => { s.fragmentShader = s.fragmentShader.replace(PAR, PAR + '\n' + BUMP); };

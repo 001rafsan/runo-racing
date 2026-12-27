@@ -3,11 +3,16 @@ import { clamp, mix, step, wrap } from './wroute.js';
 const { sin, cos, abs, min, max, hypot, sqrt, sign, exp, floor, random, PI } = Math;
 export const KIND = {
   inferno: { top: 72, pow: 640, first: 11.5, drag: .00105, brake: 15, grip: 15.5, down: .0035, turn: 1.35, gears: [0, 72, 108, 146, 186, 228, 290], drift: 3.6, len: 2.1, wide: 1.05, boost: 1.38 },
+  dhaka: { top: 70, pow: 640, first: 11.5, drag: .00105, brake: 16, grip: 16, down: .0035, turn: 1.45, gears: [0, 72, 108, 146, 186, 228, 290], drift: 3.4, len: 2.1, wide: 1.05, boost: 1.38 },
+  japan: { top: 66, pow: 600, first: 11.5, drag: .00115, brake: 16, grip: 16.5, down: .0035, turn: 1.5, gears: [0, 72, 108, 146, 186, 228, 290], drift: 3.2, len: 2.1, wide: 1.05, boost: 1.36 },
+  sera: { top: 70, pow: 630, first: 11.5, drag: .00105, brake: 16, grip: 16.5, down: .0035, turn: 1.4, gears: [0, 72, 108, 146, 186, 228, 290], drift: 3.5, len: 2.1, wide: 1.05, boost: 1.38 },
   jungle: { top: 43, pow: 300, first: 9.5, drag: .0021, brake: 10.5, grip: 10.5, down: 0, turn: 1.9, gears: [0, 48, 76, 104, 132, 172], drift: 2.0, len: 1.95, wide: .95, boost: 1.3 },
   lake: { top: 26, pow: 120, first: 5, drag: .004, brake: 4.2, grip: 6.4, down: 0, turn: 1.05, gears: [0, 100], drift: .95, len: 2.6, wide: 1, boost: 1.35, boat: true },
 };
 export class Rig {
-  constructor(T, kind, help = 1) { this.T = T; this.C = KIND[kind]; this.help = help; this.put(0, 0); }
+  constructor(T, kind, help = 1) { this.T = T; this.C = { ...KIND[kind] }; this.base = this.C; this.help = help; this.put(0, 0); }
+  // every car has its own character: [speed, grip, turn] out of 100
+  tune([v, g, t] = [90, 88, 88]) { const B = this.base; this.C = { ...B, top: B.top * (1 + (v - 90) * .0026), pow: B.pow * (1 + (v - 90) * .004), grip: B.grip * (1 + (g - 88) * .005), turn: B.turn * (1 + (t - 88) * .006) }; }
   put(s, d, v = 0) { const T = this.T, k = s / T.ds, p = T.pose(k, d); Object.assign(this, { x: p.x, z: p.z, y: T.lerp(T.Y, k), h: p.h, v, vl: 0, r: 0, u: 0, th: 0, br: 0, i: floor(k) % T.N, f: 0, s, d, lap: this.lap ?? 0, vy: 0, air: 0, ax: 0, ay: 0, gear: 1, rpm: .2, bat: 1, boost: false, slip: 0, wall: 0, hit: 0, pitch: 0, roll: 0, spin: 0, stuck: 0, rough: 0, landed: 0, dead: 0, cut: 0, along: 1 }); return this; }
   step(dt, q) {
     const C = this.C, T = this.T; this.hit *= exp(-dt * 6); this.landed *= exp(-dt * 5); this.th += clamp(q.gas - this.th, -dt * 8, dt * 5); this.br += clamp(q.brake - this.br, -dt * 9, dt * 7);
