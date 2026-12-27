@@ -20,7 +20,7 @@ export const early = m => { for (const f of [...(FILES[WORLD[m]] || []), ...(pc 
 const small = matchMedia('(hover: none), (pointer: coarse)').matches && (navigator.deviceMemory || 4) < 6 || navigator.deviceMemory < 4;
 let slot = null; const name = o => o.mode + (formula(o.mode) ? '|' + o.rules + o.char + o.name : '');
 // while the menu is open the finished world runs behind it, with the chosen car
-let window_ = null; const wake = () => { if (inside || !window_?.on || document.body.classList.contains('login-on')) return; if (slot?.game?.attract?.(true)) window_.awake(true); }, rest = () => { if (!inside) slot?.game?.attract?.(false); };
+let window_ = null; const wake = () => {}, rest = () => {}; // behind the menu the full-HD film goes on; the finished world sleeps until the click
 export const car = c => slot?.game?.dress?.(c);
 function drop() { const s = slot; slot = null; if (s) { s.live = false; s.game?.stop(); s.game = null; } }
 function build(o) {

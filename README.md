@@ -1,7 +1,7 @@
 # RUNO Racing (গাড়ির রেস)
 
-Seven 3D drives in the browser. Behind the menu the chosen world runs live with the chosen car (a short film of it until it
-is built, and on phones); **Start** goes straight in, without a loading page.
+Seven 3D drives in the browser. Behind the menu a full-HD film of the chosen world plays while the world itself is built;
+**Start** goes straight in, without a loading page.
 
 | World | Machine | What happens there |
 | --- | --- | --- |
