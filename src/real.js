@@ -1,5 +1,6 @@
 // What the realistic RUNO games share: film-like tone mapping, bloom on computers, a picture that lowers its own
 // resolution when a phone cannot keep up, loading with a progress cover, and small texture helpers.
+import { held, jpeg, frameOf } from './photo.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -19,12 +20,13 @@ export function film(A, { exposure = 1, bloom = [.35, .5, .9], bloomScale = 1, s
   if (!lite && bloom) { composer = new EffectComposer(r, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples })); composer.addPass(new RenderPass(A.scene, A.camera)); pass = new UnrealBloomPass(new THREE.Vector2(4, 4), ...bloom); if (bloomScale !== 1) { const f = pass.setSize.bind(pass); pass.setSize = (w, h) => f(w * bloomScale, h * bloomScale); } composer.addPass(pass); composer.addPass(new OutputPass()); }
   const size = (w = innerWidth, h = innerHeight) => { r.setPixelRatio(ratio); r.setSize(w, h, false); if (composer) { composer.setPixelRatio(ratio); composer.setSize(w, h); } };
   if (import.meta.env?.DEV) globalThis.DR = Object.assign(() => composer ? composer.render(0) : r.render(A.scene, A.camera), { passes: composer?.passes });
+  let frozen = false; const shot = async side => { const gl = r.getContext(), c = r.domElement, [w, h] = frameOf(c, side), W = c.clientWidth, H = c.clientHeight; if (composer || side > r.capabilities.maxTextureSize) return null; gl.getError(); frozen = true; try { r.setPixelRatio(1); r.setSize(w, h, false); r.render(A.scene, A.camera); return held(gl, c, w, h) ? { blob: await jpeg(c), w, h } : null; } finally { frozen = false; size(W, H); } };
   A.setRender(dt => {
-    composer ? composer.render(dt) : r.render(A.scene, A.camera);
+    if (frozen) return; composer ? composer.render(dt) : r.render(A.scene, A.camera);
     avg += (dt * 1000 - avg) * .05; if (avg > goal) { slow += dt; fast = 0; } else if (avg < goal * .7) { fast += dt; slow = 0; } else slow = fast = 0; // keep it smooth: fewer pixels when slow, more when there is time to spare
     if (hold) return; if (slow > 1.6 && savers.length) { savers.shift()(); slow = 0; return; } if (slow > 1.6 && ratio > .6) { ratio = Math.max(.6, ratio * .84); slow = 0; size(); } if (fast > 12 && ratio < top * .99 && !document.hidden) { ratio = Math.min(top, ratio * 1.08); fast = 0; size(); }
   }, size);
-  return { touch, lite, savers, bloom: pass, last(p) { if (!composer) return; composer.passes.pop().dispose?.(); composer.addPass(p); }, lock(v) { ratio = v; hold = true; size(); }, get ms() { return avg; }, get ratio() { return ratio; }, dispose() { composer?.dispose(); },
+  return { touch, lite, savers, shot, bloom: pass, last(p) { if (!composer) return; composer.passes.pop().dispose?.(); composer.addPass(p); }, lock(v) { ratio = v; hold = true; size(); }, get ms() { return avg; }, get ratio() { return ratio; }, dispose() { composer?.dispose(); },
     // behind the cover: every shader for the picture it will be drawn into (several at once, the page stays alive), then one frame
     async prepare() { r.setRenderTarget(composer ? composer.readBuffer : null); let all; try { all = r.compileAsync(A.scene, A.camera); } finally { r.setRenderTarget(null); } await Promise.race([all.catch(() => {}), new Promise(f => setTimeout(f, 8000))]); composer ? composer.render(0) : r.render(A.scene, A.camera); A.reveal(); } };
 }

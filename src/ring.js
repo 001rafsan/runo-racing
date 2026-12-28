@@ -8,6 +8,7 @@ import { Rig, Rival, bump } from './wdrive.js';
 import { GARAGE, KEY } from './garage.js';
 import { whud, clock } from './whud.js';
 import { wildSound } from './wsound.js';
+import { photoMode, held, jpeg, ultra } from './photo.js';
 const { PI, sin, cos, tan, atan, abs, min, max, hypot, random, sign, exp, round, sqrt } = Math, DEV = import.meta.env.DEV, Q = DEV ? new URLSearchParams(location.search) : new URLSearchParams(), V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const save = { get: k => { try { return localStorage.getItem('runo-racing-' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('runo-racing-' + k, v); } catch { /* private window */ } } };
 const coarse = matchMedia('(hover: none), (pointer: coarse)').matches, weak = coarse && (navigator.deviceMemory || 4) < 6 || navigator.deviceMemory < 4;
@@ -29,10 +30,10 @@ export async function ring(o, { key = 'dhaka', progress = () => {}, alive = () =
   try {
     el.classList.add('road'); const body = c => I.rally ? RALLY : BODY[c]; let car = choice(); const T = E.track({ name: I.title, from: I.from, length: I.length, at: I.at }), L = T.L, LOOP = T.loop, LAPS = LOOP ? +Q.get('laps') || I.laps : 1, LINE = LOOP ? 0 : I.line, GOAL = LOOP ? LAPS * L : +Q.get('goal') || I.goal;
     // ------------------------------------------------------------- the picture
-    G = new E.Renderer(canvas, v => progress(.05 + v * .6)); const first = body(car); let quality = weak || save.get('lite') ? E.LIGHT : 0, plan = null, scale = .88, cool = 0, timer = null;
+    G = new E.Renderer(canvas, v => progress(.05 + v * .6)); const first = body(car); const wish = () => ultra() ? E.ULTRA : weak || save.get('lite') ? E.LIGHT : 0; let quality = wish(), plan = null, scale = .88, cool = 0, timer = null;
     await G.prepare(quality, () => { G.force = true; }, { id: first.id, tint: first.tint, look: E.factoryLook, style: 0, interior: false }); if (!alive()) throw 0; timer = new E.WorkTimer(G.r.getContext());
-    const fit = () => { if (!plan) { plan = E.resolutionPlan(E.viewAt(quality), canvas.clientWidth, canvas.clientHeight, devicePixelRatio, 60); scale = plan.initial; } const b = E.pixelBudget(quality, scale, false, true); if (G.view !== b.view || G.scale !== b.scale || G.mirrorScale !== b.mirrorScale || !G.adaptive) { timer.reset(); G.setFidelity(b.view, b.scale, b.mirrorScale, true); } };
-    const sized = () => { plan = null; fit(); G.resize(); G.force = true; }; A.setRender(() => {}, sized);
+    const fit = () => { if (!plan) { plan = E.resolutionPlan(E.viewAt(quality), canvas.clientWidth, canvas.clientHeight, devicePixelRatio, 60); if (quality === E.ULTRA) plan = { ...plan, floor: max(plan.floor, .9), initial: max(plan.initial, .9) }; /* Ultra gives up very little sharpness for speed */ scale = plan.initial; } const b = E.pixelBudget(quality, scale, false, true); if (G.view !== b.view || G.scale !== b.scale || G.mirrorScale !== b.mirrorScale || !G.adaptive) { timer.reset(); G.setFidelity(b.view, b.scale, b.mirrorScale, true); } };
+    let onSize = null; const sized = () => { plan = null; fit(); G.resize(); G.force = true; onSize?.(); }; A.setRender(() => {}, sized);
     // what the engine needs to know about our car; our own driving fills it in
     const S = new E.Drive((type, data) => { if (type === 'impact') G.crashes.impact(data); }); S.trafficEnabled = false; S.weather = 0; S.traffic = []; S.nearby = []; S.toll = null; if (!LOOP) S.mode = 'race'; G.rig.style = I.sky; G.rig.weather = 0; G.motion = true; G.camIndex = 0;
     const reset_ = () => { S.nearby = []; S.traffic = []; S.wrecked = false; S.incident = null; S.race = null; };
@@ -105,8 +106,8 @@ export async function ring(o, { key = 'dhaka', progress = () => {}, alive = () =
 
     // ------------------------------------------------------------- every frame
     const eye = { free: null }, stats = { t: 0, n: 0, sec: 0, steady: 0, fast: 0, lag: 0, tired: 0 };
-    function measure(real) { stats.n++; if (real < .0499) { stats.steady++; stats.sec += real; if (real * 60 > 1.32) stats.lag++; if (real * 60 < 1.08) stats.fast++; } stats.t += real; if (stats.t < 1.16) return; const fps = stats.n / stats.t; A.fps = fps; if (tick > cool && stats.sec > .59) { const s = E.nextScale(scale, plan, { seconds: stats.sec, steady: stats.steady, fast: stats.fast, lag: stats.lag }, 60, timer.cost()); if (s !== scale) { cool = tick + (s > scale ? 3.4 : 1.1); scale = s; fit(); } if (quality !== E.LIGHT && scale <= plan.floor + .001 && fps < 34) { if (++stats.tired > 3) { quality = E.LIGHT; plan = null; save.set('lite', 1); fit(); G.force = true; H.tip('হালকা ছবি চালু হলো, গেম এখন মসৃণ চলবে', 3); } } else stats.tired = 0; } stats.t = stats.n = stats.sec = stats.steady = stats.fast = stats.lag = 0; }
-    function frame(real) { const p = input.pressed; if (p.c || p.v) next(); if (p.r && phase === 'race') rescue(); if (p.p || p.escape) pause(); if (hold) return; q = hands(); q.look = input.keys.has('b'); go(real); if (phase === 'race') measure(real); }
+    function measure(real) { stats.n++; if (real < .0499) { stats.steady++; stats.sec += real; if (real * 60 > 1.32) stats.lag++; if (real * 60 < 1.08) stats.fast++; } stats.t += real; if (stats.t < 1.16) return; const fps = stats.n / stats.t; A.fps = fps; if (tick > cool && stats.sec > .59) { const s = E.nextScale(scale, plan, { seconds: stats.sec, steady: stats.steady, fast: stats.fast, lag: stats.lag }, 60, timer.cost()); if (s !== scale) { cool = tick + (s > scale ? 3.4 : 1.1); scale = s; fit(); } if (quality === E.ULTRA && scale <= plan.floor + .001 && fps < 26) { if (++stats.tired > 5) { stats.tired = 0; quality = 0; plan = null; fit(); G.force = true; H.tip('আল্ট্রা এই ডিভাইসে ভারী, তাই এই রেসে সাধারণ ছবিতে ফিরলাম', 4); } } else if (quality !== E.LIGHT && quality !== E.ULTRA && scale <= plan.floor + .001 && fps < 34) { if (++stats.tired > 3) { quality = E.LIGHT; plan = null; save.set('lite', 1); fit(); G.force = true; H.tip('হালকা ছবি চালু হলো, গেম এখন মসৃণ চলবে', 3); } } else stats.tired = 0; } stats.t = stats.n = stats.sec = stats.steady = stats.fast = stats.lag = 0; }
+    function frame(real) { if (PH.on) return; const p = input.pressed; if (p.f) return PH.open(); if (p.c || p.v) next(); if (p.r && phase === 'race') rescue(); if (p.p || p.escape) pause(); if (hold) return; q = hands(); q.look = input.keys.has('b'); go(real); if (phase === 'race') measure(real); }
     function go(real) {
       tick += real; shake *= exp(-real * 3.4); if (phase === 'race' || phase === 'end') sim(real); else { me.th = phase === 'count' ? q.gas : 0; me.br = 1; me.rpm += ((phase === 'count' && q.gas ? .5 + .25 * sin(tick * 7) : .14) - me.rpm) * min(1, real * 6); me.v = 0; } events(); pose(real);
       while (true) { const i = waits.findIndex(w => w.f()); if (i < 0) break; waits.splice(i, 1)[0].r(); }
@@ -114,6 +115,18 @@ export async function ring(o, { key = 'dhaka', progress = () => {}, alive = () =
       const D = dist(me), inside = CAMS[cam] === 'cabin' && !orbit && G.cockpit.ready !== false; H.tick(real, me, { time: phase === 'grid' || phase === 'count' ? 0 : fin || now, dist: max(0, D), prog: LOOP ? ((me.i / T.N) + 1) % 1 : D / GOAL, inside, others: foes.map(f => f.rig), rank, count: NR + 1, lap: me.lap + 1 });
       const ex = G.camera.position, O = foes.map(f => ({ d: hypot(f.rig.x - ex.x, f.rig.z - ex.z), rpm: f.rig.rpm })).sort((a, b) => a.d - b.d); snd.tick(real, me, { inside, slow: 1, tun: S.lamps, sea: key === 'sera' ? .12 : 0, rain: S.rain, wave: 0, quake: 0, others: O });
     }
+
+    // ------------------------------------------------------------- photo mode
+    const orb = { free: null, aperture: 0, focus: 0 }; let shots = 0, still = false; const fine = () => { const q = E.viewAt(quality); G.setFidelity(q, q.scale > 1 ? q.scale : 1, max(.8, q.mirror || 0), false); };
+    const PH = photoMode(A, { lens: true, can: () => (phase === 'race' || phase === 'end') && !el.querySelector('.a-end'), place: (out, x, y, z) => off(G.car.position, x, y, z, out), keep(p) { cP.copy(p); keep(G.car.position); p.copy(cP); },
+      open() { still = hold; hold = true; snd.mute(true); fine(); }, close() { hold = still; snd.mute(hold); plan = null; fit(); G.force = true; go(1e-4); },
+      draw(cam_, soft) { orb.free = cam_; orb.aperture = soft; G.draw(S, S.time, { ...orb }, true); shots = 1; }, refine() { G.refine(S, shots++); return shots >= (orb.aperture ? 16 : 8); },
+      async save(side, tell) {
+        const gl = G.r.getContext(), n = orb.aperture ? 24 : 8; if (side > G.r.capabilities.maxTextureSize) return null; gl.getError();
+        try { G.resize(1e9, side); const w = canvas.width, h = canvas.height; G.draw(S, S.time, { ...orb }, true); if (max(w, h) !== side || !held(gl, canvas, w, h)) return null; for (let i = 1; i < n; i++) { tell(i / n); await new Promise(r => requestAnimationFrame(r)); if (dead) return null; G.refine(S, i); } return { blob: await jpeg(canvas), w, h }; } finally { if (!dead) G.resize(); }
+      } });
+
+    onSize = () => { if (PH.on) { fine(); PH.touch(); } };
 
     // ------------------------------------------------------------- the show
     let turn = 0; const gone = n => dead || n !== turn, oops = e => { if (!dead) console.error(e); }, setFree = f => { free = f; freeAt = tick; };
@@ -131,13 +144,13 @@ export async function ring(o, { key = 'dhaka', progress = () => {}, alive = () =
     // ------------------------------------------------------------- ready
     A.setButtons([{ id: 'boost', label: 'বুস্ট', cls: 'blue' }, { id: 'brake', label: 'ব্রেক', cls: 'red' }, { id: 'hand', label: 'ড্রিফট' }]); H.el.h.style.pointerEvents = 'auto'; H.el.h.onclick = () => next(); const hush = () => snd.mute(document.hidden || hold); document.addEventListener('visibilitychange', hush); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); hold = true; if (!dead && !el.classList.contains('idle')) { o.note?.('ছবির স্মৃতি শেষ হয়ে গিয়েছিল। আবার শুরু করো।'); setTimeout(() => o.back?.(), 900); } });
     await dress(car); fit(); reset(); setFree(fly); await E.warmDevice(G, v => progress(.66 + v * .3), false); if (!alive()) throw 0; go(.016); go(.016); progress(1); let manual = false; A.loop(dt => { if (!manual) frame(dt); });
-    const kill = () => { if (dead) return; dead = true; waits = []; document.removeEventListener('visibilitychange', hush); snd.stop(); A.stop(); G.dispose(); };
+    const kill = () => { if (dead) return; dead = true; PH.stop(); waits = []; document.removeEventListener('visibilitychange', hush); snd.stop(); A.stop(); G.dispose(); };
     if (DEV) globalThis.wil = { A, G, E, S, T, me, foes, H, get phase() { return phase; }, set phase(v) { phase = v; }, get now() { return now; }, get rank() { return rank; }, set cam(v) { cam = v; view(); }, get cam() { return CAMS[cam]; }, rescue, finish, go, dress, knock, set manual(v) { manual = v; }, set q(v) { q = v; }, set free(f) { setFree(f); }, get scale() { return scale; }, jump(s, v = 0, d = 0) { const l = me.lap; me.put(s, d, v); me.lap = max(0, l); foes.forEach((f, k) => { f.rig.lap = 0; f.put(s + 9 + k * 8, k % 2 ? 2 : -2); f.rig.v = v; f.rig.lap = me.lap; }); G.force = true; }, get ev() { return lastEv; }, reset, bare(n, dt = 1 / 60, each) { for (let i = 0; i < n; i++) { tick += dt; if (phase === 'race' || phase === 'end') sim(dt); events(); pose(dt); while (true) { const i = waits.findIndex(w => w.f()); if (i < 0) break; waits.splice(i, 1)[0].r(); } each?.(); if (phase === 'end') break; } } };
     let left = 0; const X = { stop: kill,
       dress(c) { if (!dead && CARS.includes(c) && !I.rally) { G.model(BODY[c].id).catch(() => {}); G.lite(BODY[c].id).catch(() => {}); } },
-      enter(p) { if (dead) return; clearTimeout(left); goWide(); easy = p.rules !== 'quick'; foes.forEach((f, i) => { f.pace = pace(i); }); p.sfx?.unlock?.(); snd.stop(); snd = wildSound(p.sfx, voice); hold = false; cam = 0; view(); H.tip('', 0); H.note(null); A.park(false); el.classList.add('under'); const c = choice(), run = () => { if (dead) return; el.style.opacity = 1; play().catch(oops); }; if (c === car || I.rally) run(); else dress(c).then(run, run); },
+      enter(p) { if (dead) return; clearTimeout(left); if (wish() !== quality) { quality = wish(); plan = null; G.images?.select(quality); fit(); G.force = true; } goWide(); easy = p.rules !== 'quick'; foes.forEach((f, i) => { f.pace = pace(i); }); p.sfx?.unlock?.(); snd.stop(); snd = wildSound(p.sfx, voice); hold = false; cam = 0; view(); H.tip('', 0); H.note(null); A.park(false); el.classList.add('under'); const c = choice(), run = () => { if (dead) return; el.style.opacity = 1; play().catch(oops); }; if (c === car || I.rally) run(); else dress(c).then(run, run); },
       begin() { el.classList.remove('under'); sized(); ready(); },
-      leave() { if (dead) return; turn++; waits = []; snd.stop(); snd = NOISE; el.classList.add('under'); el.style.opacity = 0; left = setTimeout(() => { A.park(true); reset(); setFree(fly); }, 420); } };
+      leave() { if (dead) return; PH.stop(); turn++; waits = []; snd.stop(); snd = NOISE; el.classList.add('under'); el.style.opacity = 0; left = setTimeout(() => { A.park(true); reset(); setFree(fly); }, 420); } };
     if (park) return X; X.enter(o); X.begin(); return X;
   } catch (e) { if (!dead) { dead = true; A.stop(); G?.dispose?.(); } if (e === 0) return null; throw e; }
 }

@@ -20,7 +20,7 @@ export const early = m => { if (formula(m) === 2) { for (const f of roadFiles(WO
 // The chosen world is built in small steps behind the menu and then waits, asleep. One click, and it is simply there.
 // Phones with little memory only get the files early.
 const small = matchMedia('(hover: none), (pointer: coarse)').matches && (navigator.deviceMemory || 4) < 6 || navigator.deviceMemory < 4;
-let slot = null; const name = o => o.mode + (formula(o.mode) === 1 ? '|' + o.rules + o.char + o.name : '');
+let slot = null; const fancy = () => { try { return localStorage.getItem('runo-racing-gfx') === 'ultra' ? '|ultra' : ''; } catch { return ''; } }; const name = o => o.mode + (formula(o.mode) === 2 ? '' : fancy()) + (formula(o.mode) === 1 ? '|' + o.rules + o.char + o.name : '');
 // while the menu is open the finished world runs behind it, with the chosen car
 let window_ = null; const wake = () => {}, rest = () => {}; // behind the menu the full-HD film goes on; the finished world sleeps until the click
 export const car = c => slot?.game?.dress?.(c);

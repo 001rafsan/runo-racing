@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createAct, bn } from './act.js';
+import { photoMode, ultra } from './photo.js';
 import { film, tex, asset, together, smooth, low } from './real.js';
 import { picture as lens, rehearse } from './wpost.js';
 import { primeEnv } from './wsky.js';
@@ -34,7 +35,7 @@ export const warm = () => load();
 export async function race(o, { progress = () => {}, alive = () => true, ready = () => {}, park = false, hurry = () => true } = {}) {
   hear.add(progress); const tx = await load(); hear.delete(progress); if (!alive()) return null; if (!park) o.sfx?.unlock?.(); const step = async v => { progress(v); await new Promise(r => setTimeout(r, 20)); };
   const quick = o.rules === 'quick', LAPS = +Q.get('laps') || (quick ? 2 : 3), LV = LEVEL[o.mode] || LEVEL[2], phone = matchMedia('(hover: none), (pointer: coarse)').matches, NC = phone ? 6 : 8, SLOT = phone ? 4 : 5;
-  const A = createAct({ back: o.back, sfx: o.sfx, map: true, bg: '#b4c9e2', fog: [260, 2300], hold: true, aa: phone || low() }), FX = phone || low() ? film(A, { exposure: .92, bloom: null }) : lens(A, { exposure: .92, bloom: [.13, .9, 1.45], samples: 2 }), { scene, camera, input } = A, { lite, touch } = FX; camera.near = .1; camera.far = 3200; const el = A.el; el.style.opacity = 0; el.style.transition = 'opacity .4s'; el.classList.add('under'); if (park) A.park(true); let dead = false;
+  const A = createAct({ back: o.back, sfx: o.sfx, map: true, bg: '#b4c9e2', fog: [260, 2300], hold: true, aa: phone || low() }), FX = phone || low() ? film(A, { exposure: .92, bloom: null }) : lens(A, { exposure: .92, bloom: [.13, .9, 1.45], samples: ultra() ? 4 : 2, ...(ultra() ? { shadow: 4096, more: 1.25, low: 1 } : {}) }), { scene, camera, input } = A, { lite, touch } = FX; camera.near = .1; camera.far = 3200; const el = A.el; el.style.opacity = 0; el.style.transition = 'opacity .4s'; el.classList.add('under'); if (park) A.park(true); let dead = false;
   try {
     // ---------------------------------------------------------------- the place and the people
     await step(.84); const T = makeTrack(), foe = o.bots[(o.mode - 2) % o.bots.length], ids = [o.char, foe, ...o.bots.filter(c => c !== foe)].slice(0, NC - 1).concat('runo');
@@ -123,6 +124,7 @@ export async function race(o, { progress = () => {}, alive = () => true, ready =
     // ---------------------------------------------------------------- every frame
     let slowT = 0, seatT = 0; const O = [];
     function frame(real, t) {
+      if (PH.on) return; if (input.pressed.f) return PH.open();
       if (input.pressed.p || input.pressed.escape) { hold = !hold; if (hold) H.call('বিরতি', 'P', '#c4142f', 9e6); else H.call('চলো!', '', '', 700); } if (input.pressed.c) nextCam(); if (input.pressed.r) rescue(); if (input.pressed.cam) nextCam(); if (input.pressed.m) { me.manual = !me.manual; H.call(me.manual ? 'গিয়ার: নিজে (Q নিচে, E ওপরে)' : 'গিয়ার: অটো', '', '', 1600); }
       const dt = hold ? 0 : real; q = hands(); for (let r = 0; r < FAST; r++) { tick += dt; for (const w of waits.slice()) if (w.f()) { waits.splice(waits.indexOf(w), 1); w.r(); } if (dt && phase === 'race') sim(dt); }
       if (phase === 'grid') { const g = AUTO ? .3 : q.gas && !touch ? 1 : 0; me.th += (g - me.th) * min(1, dt * 9); me.rpm += (IDLE + me.th * (6200 + sin(tick * 9) * 500) - me.rpm) * min(1, dt * 7); for (const b of bots) { b.rpm = 5200 + 2600 * max(0, sin(tick * (1.6 + b.wild) + b.wild * 9)); b.th = .4; } }
@@ -139,6 +141,11 @@ export async function race(o, { progress = () => {}, alive = () => true, ready =
       O.length = 0; tA.setFromMatrixColumn(camera.matrixWorld, 0); for (const c of cars) { if (c === me && !K.world) continue; tB.set(c.x, c.y, c.z).sub(camera.position); const d = max(1, tB.length()), cv = tB.set(c.x - camera.position.x, 0, c.z - camera.position.z).normalize(), rel = (sin(c.h) * c.vx - (K.world ? 0 : sin(me.h) * me.vx)) * cv.x + (cos(c.h) * c.vx - (K.world ? 0 : cos(me.h) * me.vx)) * cv.z; O.push({ rpm: c.rpm, th: c.th, dist: K.world ? d * .55 : d, pan: cv.dot(tA) * .9, rel }); } if (phase === 'podium') { O.length = 0; if (random() < real * .4) snd.roar(.9); } O.sort((a, b) => a.dist - b.dist); const sl = max(me.lock * .8, smooth(.085, .20, abs(me.slipR)), smooth(.10, .19, abs(me.slipF)) * .55, me.vx < 30 ? me.spin * .7 : 0); snd.tick(real, { rpm: me.rpm, th: me.th, v: abs(me.vx), slip: hold ? 0 : sl * (me.off ? .2 : 1), dirt: me.surf.some(s => s === 'grass' || s === 'sand') ? 1 : 0, kerb: me.surf.includes('kerb') ? 1 : 0, boost: me.boost, inside: nose || CAMS[cam] === 'roof', k: K.world || hold ? 0 : 1 }, O, near(camera.position.x, camera.position.z));
     }
     const beside = () => { let l = 0, r = 0; if (phase === 'race' && me.fin == null) for (const b of bots) { let g = b.s - me.s; if (g > L / 2) g -= L; else if (g < -L / 2) g += L; const e = b.d - me.d; if (g < 1.5 && g > -9 && abs(e) < 4.2) { if (e < -.6) l = max(l, 1 - abs(g + 2) / 9); else if (e > .6) r = max(r, 1 - abs(g + 2) / 9); } } return [l, r]; };
+
+    // ---------------------------------------------------------------- photo mode
+    let was_ = null; const PH = photoMode(A, { can: () => phase === 'race' && !el.querySelector('.a-end'), place: (out, x, y, z) => out.set(me.x - cos(me.h) * x + sin(me.h) * z, me.y + y, me.z + sin(me.h) * x + cos(me.h) * z), keep(p) { p.y = max(p.y, me.y + .28); },
+      open() { was_ = [hold, K.fn, K.t, K.world]; hold = true; snd.mute?.(true); }, close() { [hold, K.fn, K.t, K.world] = was_; K.cut = true; snd.mute?.(false); },
+      draw(_, soft, pose) { K.fn = () => { const o_ = pose(); K.p.copy(o_.p); K.l.copy(o_.l); K.f = o_.f; K.world = true; K.focus = null; }; K.cut = true; FL.show(camera, { hide: eye(1e-4), near: 18 }); if (FX.U) { FX.U.k.value = 0; FX.U.hz.value.z = 0; } }, save: side => FX.shot(side) });
 
     // ---------------------------------------------------------------- the show
     const G = (s, d, y) => { const p = T.pose(s / T.ds, d); return [p.x, T.lerp(T.Y, s / T.ds) + y, p.z]; };
@@ -172,7 +179,7 @@ export async function race(o, { progress = () => {}, alive = () => true, ready =
     // ---------------------------------------------------------------- go
     A.setButtons([{ id: 'boost', label: 'বুস্ট', cls: 'blue' }, { id: 'brake', label: 'ব্রেক', cls: 'red' }]); const hush = () => snd.mute?.(document.hidden); document.addEventListener('visibilitychange', hush); reset(); A.loop(frame);
     if (import.meta.env.DEV) globalThis.rac = { snd, sfx: o.sfx, me, bots, cars, T, K, FL, fx, H, C, SC, A, FX, LV, watch, get phase() { return phase; }, get now() { return now; }, get rank() { return rank; }, get order() { return order.map(c => TM[c.id].name); }, get tick() { return tick; }, get react() { return react; }, get best() { return best; }, set fast(v) { FAST = v; }, set cam(v) { cam = v; K.cut = true; }, finish, result, table, ceremony, rescue, hold: v => { hold = v; } };
-    const kill = () => { dead = true; waits = []; document.removeEventListener('visibilitychange', hush); snd.stop(); H.end(); FX.dispose(); scene.environment?.dispose?.(); A.stop(); A.renderer.forceContextLoss(); };
+    const kill = () => { dead = true; PH.stop(); waits = []; document.removeEventListener('visibilitychange', hush); snd.stop(); H.end(); FX.dispose(); scene.environment?.dispose?.(); A.stop(); A.renderer.forceContextLoss(); };
     eye(.016); FL.show(camera); await rehearse(A, FX, async () => { await new Promise(r => setTimeout(r, hurry() ? 0 : 12)); if (!alive()) throw 0; }); FX.draw?.(); if (!alive()) { kill(); return null; } progress(1);
     const G_ = { stop: kill, enter(p) { if (dead) return; p.sfx?.unlock?.(); snd.stop(); snd = raceSound(p.sfx, VO); if (import.meta.env.DEV) rac.snd = snd; A.park(false); FX.soft?.(true); el.style.opacity = 1; play().catch(oops); }, begin() { FX.soft?.(false); el.classList.remove('under'); ready(); } };
     if (park) return G_; G_.enter(o); G_.begin(); return G_;

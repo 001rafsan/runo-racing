@@ -1,10 +1,11 @@
 // The picture of the wild drives on a computer. The world is drawn into a compact HDR picture of adjustable size; one last
 // pass brings it to the full size of the screen: sharp upscaling, glow of bright things, pull of speed, film tones.
 import * as THREE from 'three';
+import { held, jpeg, frameOf } from './photo.js';
 const HDR = { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
 const VS = 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }';
-export function picture(A, { exposure = 1, bloom = [.2, 1, 1], samples = 2, goal = 20.5, low = .8, shadow = 2048 } = {}) {
-  const r = A.renderer, top = Math.min(devicePixelRatio, 1.75), res = new THREE.Vector2(1, 1); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = exposure; r.shadowMap.type = THREE.PCFShadowMap; A.sun.shadow.mapSize.setScalar(shadow);
+export function picture(A, { exposure = 1, bloom = [.2, 1, 1], samples = 2, goal = 20.5, low = .8, shadow = 2048, more = 1 } = {}) {
+  const r = A.renderer, top = Math.min(devicePixelRatio * more, 1.75 * more), res = new THREE.Vector2(1, 1); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = exposure; r.shadowMap.type = THREE.PCFShadowMap; A.sun.shadow.mapSize.setScalar(shadow);
   const rt = new THREE.WebGLRenderTarget(4, 4, { ...HDR, depthBuffer: true, samples }), N = 4, dn = Array.from({ length: N }, () => new THREE.WebGLRenderTarget(4, 4, HDR)), up = Array.from({ length: N - 1 }, () => new THREE.WebGLRenderTarget(4, 4, HDR));
   const cam = new THREE.Camera(), S = new THREE.Scene(), tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2)); const quad = new THREE.Mesh(tri); quad.frustumCulled = false; S.add(quad);
   const mat = (u, f, o = {}) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: f, depthTest: false, depthWrite: false, toneMapped: false, ...o });
@@ -39,19 +40,26 @@ export function picture(A, { exposure = 1, bloom = [.2, 1, 1], samples = 2, goal
   const savers = []; let ratio = Math.min(top, 1.25), slow = 0, fast = 0, avg = 16, hold = false, W = 2, H = 2;
   const pass = (m, to) => { quad.material = m; r.setRenderTarget(to); r.render(S, cam); };
   // a smaller picture uses a corner of the same memory, so nothing has to be made anew when it grows
-  let ease = 1; const part = () => { const w = Math.round(rt.width * ease), h = Math.round(rt.height * ease); rt.viewport.set(0, 0, w, h); rt.scissor.set(0, 0, w, h); on.value.set(w / rt.width, h / rt.height); res.set(w, h); U.z.value.set(w, h); };
+  let ease = 1, frozen = false; const part = () => { const w = Math.round(rt.width * ease), h = Math.round(rt.height * ease); rt.viewport.set(0, 0, w, h); rt.scissor.set(0, 0, w, h); on.value.set(w / rt.width, h / rt.height); res.set(w, h); U.z.value.set(w, h); };
   const inner = () => { const w = Math.round(W * ratio), h = Math.round(H * ratio); rt.setSize(w, h); part(); let a = w >> 1, b = h >> 1; for (let i = 0; i < N; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); dn[i].setSize(a, b); if (i < N - 1) up[i].setSize(a, b); } };
   const size = (w = innerWidth, h = innerHeight) => { W = w; H = h; r.setPixelRatio(top); r.setSize(w, h, false); inner(); };
+  // a large still is drawn strip by strip, so that no single job is too long for the graphics card
+  const strips = () => { const n = Math.ceil(rt.width * rt.height / 4.2e6), gl = r.getContext(); rt.scissorTest = true; for (let i = 0; i < n; i++) { const y = Math.floor(rt.height * i / n); rt.scissor.set(0, y, rt.width, Math.floor(rt.height * (i + 1) / n) - y); r.setRenderTarget(rt); r.render(A.scene, A.camera); r.shadowMap.autoUpdate = false; gl.flush(); } rt.scissorTest = false; rt.scissor.set(0, 0, rt.width, rt.height); r.setRenderTarget(rt); };
+  const drops = k => A.scene.traverse(o => { const u = o.isPoints && o.material.uniforms, h = u && (u.h || u.uH); if (h) h.value *= k; }); // rain, spray and petals keep their size in the picture
+  async function shot(side) {
+    const gl = r.getContext(), c = r.domElement, old = [W, H, ratio, ease], [w, h] = frameOf(c, side); if (side > r.capabilities.maxTextureSize) return null; gl.getError(); frozen = true;
+    try { r.setPixelRatio(1); r.setSize(w, h, false); W = w; H = h; ratio = ease = 1; const k0 = res.y; inner(); drops(res.y / k0); draw(); drops(k0 / res.y); return held(gl, c, w, h) ? { blob: await jpeg(c), w, h } : null; } finally { frozen = false; [, , ratio, ease] = old; size(old[0], old[1]); }
+  }
   function draw() {
-    const cl = r.autoClear, sh = r.shadowMap.autoUpdate; r.setRenderTarget(rt); r.render(A.scene, A.camera); r.autoClear = false; r.shadowMap.autoUpdate = false;
+    const cl = r.autoClear, sh = r.shadowMap.autoUpdate; r.setRenderTarget(rt); if (frozen) strips(); else r.render(A.scene, A.camera); r.autoClear = false; r.shadowMap.autoUpdate = false;
     first.uniforms.p.value = rt.texture; first.uniforms.d.value.set(1 / res.x, 1 / res.y); pass(first, dn[0]); for (let i = 1; i < N; i++) { down.uniforms.p.value = dn[i - 1].texture; down.uniforms.d.value.set(1 / dn[i - 1].width, 1 / dn[i - 1].height); pass(down, dn[i]); }
     for (let i = N - 2; i >= 0; i--) { const s = i === N - 2 ? dn[N - 1] : up[i + 1]; join.uniforms.p.value = s.texture; join.uniforms.q.value = dn[i].texture; join.uniforms.d.value.set(1.4 / s.width, 1.4 / s.height); pass(join, up[i]); }
     pass(last, null); r.autoClear = cl; r.shadowMap.autoUpdate = sh;
   }
   if (import.meta.env?.DEV) globalThis.DR = draw;
-  A.setRender(dt => { draw(); if (hold || ease < 1) return; avg += (dt * 1000 - avg) * .05; if (avg > goal) { slow += dt; fast = 0; } else if (avg < goal * .84) { fast += dt; slow = 0; } else slow = fast = 0; // fewer inner pixels when slow, more when there is time to spare; the screen itself stays sharp
+  A.setRender(dt => { if (frozen) return; draw(); if (hold || ease < 1) return; avg += (dt * 1000 - avg) * .05; if (avg > goal) { slow += dt; fast = 0; } else if (avg < goal * .84) { fast += dt; slow = 0; } else slow = fast = 0; // fewer inner pixels when slow, more when there is time to spare; the screen itself stays sharp
     if (slow > 1.3) { slow = 0; if (savers.length) savers.shift()(); else if (ratio > low) { ratio = Math.max(low, ratio * .88); inner(); } } if (fast > 9 && ratio < top * .99 && !document.hidden) { fast = 0; ratio = Math.min(top, ratio * 1.07); inner(); } }, size);
-  return { touch: false, lite: false, savers, U, res, lock(v) { ratio = v; hold = true; inner(); }, soft(on) { const e = +on === on ? on : on ? .66 : 1; avg = 16; slow = fast = 0; if (e !== ease) { ease = e; part(); } }, still() { avg = 16; slow = fast = 0; }, get ms() { return avg; }, get ratio() { return ratio; }, draw,
+  return { touch: false, lite: false, savers, U, res, lock(v) { ratio = v; hold = true; inner(); }, soft(on) { const e = +on === on ? on : on ? .66 : 1; avg = 16; slow = fast = 0; if (e !== ease) { ease = e; part(); } }, still() { avg = 16; slow = fast = 0; }, get ms() { return avg; }, get ratio() { return ratio; }, draw, shot,
     dispose() { for (const x of [rt, ...dn, ...up]) x.dispose(); for (const m of [first, down, join, last]) m.dispose(); tri.dispose(); },
     async prepare(more = []) { r.setRenderTarget(rt); const all = []; try { all.push(r.compileAsync(A.scene, A.camera)); for (const [s, c] of more) all.push(r.compileAsync(s, c)); } finally { r.setRenderTarget(null); } await Promise.race([Promise.all(all).catch(() => {}), new Promise(f => setTimeout(f, 9000))]); A.reveal(); } };
 }

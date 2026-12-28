@@ -36,6 +36,7 @@ A gamepad works too. The circuit, the teams, the cars and the names are invented
 | `src/vibe.js`, `src/motif.js`, `src/show.js`, `src/garage.js` | the menu in the game's own mood, its moving picture, the four cars' numbers |
 | `src/ring.js` | Dhaka, Japan, Italy and the rally: controls, cameras, laps, order, zones, result |
 | `src/rr/` | the picture engine of those four roads (from Strada); our circuits are in `src/rr/lands/ring-*.js` and `loop.js`, the road as numbers in `track.js` |
+| `src/photo.js` | photo mode (camera button or `F`): free camera, saves an 8K, 4K or QHD JPEG; the Ultra setting |
 | `src/wild.js` | the other wild drives: controls, cameras, events, order, result |
 | `src/wroute.js`, `src/wdrive.js` | the roads as numbers; how the machines and rivals move (no graphics) |
 | `src/wworld.js` with `wsky`, `wland`, `wwater`, `wflora`, `wset`, `wfx` | sky, land and wet road, mirror and waves, plants, buildings, volcano, lava, wave, spray |

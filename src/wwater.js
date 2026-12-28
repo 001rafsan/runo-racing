@@ -33,5 +33,5 @@ export function water(key, { land, SK, MR, rip, lite }) {
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
-  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.layers.set(HIDE); o.renderOrder = 3; return { mesh: o, U, tick(t, eye, r, z) { U.t.value = t; U.eye.value.copy(eye); U.at.value.set(Math.round(eye.x), 0, Math.round(eye.z)); z ? U.res.value.copy(z) : r.getDrawingBufferSize(U.res.value); }, height(x, z, t) { const p = x, q = z; return U.y0.value + (Math.sin(p * .071 + q * .043 + t * .9) * .55 + Math.sin(p * -.049 + q * .113 + t * 1.25) * .35 + Math.sin(p * .21 + q * .17 + t * 1.9) * .16 + Math.sin(p * -.33 + q * .29 + t * 2.4) * .09) * U.amp.value * 1.25; } };
+  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.layers.set(HIDE); o.renderOrder = 3; return { mesh: o, U, tick(t, eye, r, z) { U.t.value = t; U.eye.value.copy(eye); U.at.value.set(Math.round(eye.x), 0, Math.round(eye.z)); z ? U.res.value = z : r.getDrawingBufferSize(U.res.value); }, height(x, z, t) { const p = x, q = z; return U.y0.value + (Math.sin(p * .071 + q * .043 + t * .9) * .55 + Math.sin(p * -.049 + q * .113 + t * 1.25) * .35 + Math.sin(p * .21 + q * .17 + t * 1.9) * .16 + Math.sin(p * -.33 + q * .29 + t * 2.4) * .09) * U.amp.value * 1.25; } };
 }

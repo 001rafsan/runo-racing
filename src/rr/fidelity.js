@@ -20,6 +20,7 @@ export const profiles=Object.freeze([
 // horizon, fewer plants away from the road and smaller light maps. It is a
 // switch of its own, below the five presets.
 export const LIGHT=-1
+export const ULTRA=profiles.length-1
 export const light=Object.freeze({...preset('Light',1,900000,.25,128,.5,1024,.45,640,390,330,25,6.4,70,.5),lean:true})
 // Which budget the settings ask for. Light: 0 leaves it to the game, 1 on, 2 off.
 export const chosen=prefs=>prefs.lite===1?LIGHT:prefs.quality

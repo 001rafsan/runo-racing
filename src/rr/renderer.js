@@ -359,10 +359,11 @@ export class Renderer {
     this.mirrorScale=mirrorScale
     this.resize()
   }
-  resize(exportPixels=0){
+  // exportSide: the long side of a saved photo, up to 7680 for 8K.
+  resize(exportPixels=0,exportSide=4096){
     this.width=Math.max(2,this.canvas.clientWidth);this.height=Math.max(2,this.canvas.clientHeight)
     const ratio=this.width/this.height
-    const factor=exportPixels?Math.min(4096/Math.max(this.width,this.height),Math.sqrt(exportPixels/(this.width*this.height))):
+    const factor=exportPixels?Math.min(exportSide/Math.max(this.width,this.height),Math.sqrt(exportPixels/(this.width*this.height))):
       screenScale(this.width,this.height,devicePixelRatio,this.scale,renderPixelCap(this.view,this.handheld))
     const w=Math.max(2,Math.round(this.width*factor)),h=Math.max(2,Math.round(this.height*factor))
     this.camera.aspect=ratio
@@ -375,7 +376,11 @@ export class Renderer {
     this.optics.resize(w,h,density,outW,outH)
     // Resolve subpixel rails and wires while stopped. During a drive the
     // temporal resolve and the dynamic resolution budget share this work.
-    const ms=exportPixels?Math.max(.748,this.mirrorScale):this.mirrorScale
+    let ms=exportPixels?Math.max(.748,this.mirrorScale):this.mirrorScale
+    // A large photo is drawn in strips, so that no single job is too long
+    // for the graphics card; the wet road's mirror needs no more than 3K.
+    if(exportPixels)ms=Math.min(ms,3072/Math.max(w,h))
+    this.strips=exportPixels&&w*h>5e6?Math.ceil(w*h/4.2e6):0
     this.mirrorTex.setSize(Math.max(144,Math.round(ms*w)),Math.max(108,Math.round(ms*h)))
     // A resolution change needs a fresh road mirror. It leaves the actual
     // positions of the sun, probe and vehicle unchanged. Preserve those
@@ -667,7 +672,7 @@ export class Renderer {
     this.u.eyePos.value.copy(this.camera.position)
     this.optics.expose(this.camera,this.car,s.time,false,true,false,sample,this.lens)
     this.r.setRenderTarget(this.mainTarget)
-    this.r.render(this.scene,this.camera)
+    this.picture()
     this.optics.finish(this.r)
   }
   // Free the graphics memory when another road takes over.
@@ -677,6 +682,26 @@ export class Renderer {
     this.scene.traverse(o=>{o.geometry?.dispose?.()})
     for(const t of [this.mainTarget,this.mirrorTex,this.cubeTarget])t?.dispose()
     this.r.dispose();this.r.forceContextLoss()
+  }
+  // The main picture, whole or strip by strip into the same target.
+  picture(){
+    const n=this.strips,t=this.mainTarget
+    if(!n){this.r.render(this.scene,this.camera);return}
+    const gl=this.r.getContext()
+    t.scissorTest=true
+    try{
+      for(let i=0;i<n;i++){
+        const y=Math.floor(t.height*i/n)
+        t.scissor.set(0,y,t.width,Math.floor(t.height*(i+1)/n)-y)
+        this.r.setRenderTarget(t)
+        this.r.render(this.scene,this.camera)
+        gl.flush()
+      }
+    }finally{
+      t.scissorTest=false
+      t.scissor.set(0,0,t.width,t.height)
+      this.r.setRenderTarget(t)
+    }
   }
   draw(s,time,orbit,still=false){
     this.r.info.reset()
@@ -768,7 +793,7 @@ export class Renderer {
     const combined=this.mergeStrips!==false&&this.adaptive&&!around&&!still
     if(combined)this.bands.begin(this.camera)
     try{
-      this.r.render(this.scene,this.camera)
+      this.picture()
     }finally{
       if(combined)this.bands.end()
       restore?.()

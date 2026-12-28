@@ -2,6 +2,7 @@
 // This file runs the show: controls, cameras, what happens where, order, time, result. The world is built in wworld.js.
 import * as THREE from 'three';
 import { createAct, bn } from './act.js';
+import { photoMode, ultra } from './photo.js';
 import { film, low, smooth } from './real.js';
 import { picture, rehearse } from './wpost.js';
 import { get, world } from './wworld.js';
@@ -29,7 +30,7 @@ export const warm = key => get(key).then(() => {}, () => {});
 
 export async function wild(o, { key = 'inferno', progress = () => {}, alive = () => true, ready = () => {}, park = false, hurry = () => true } = {}) {
   const I = INFO[key], lakeW = key === 'lake', hot = key === 'inferno', sup = !!I.sup; let easy = o.rules !== 'quick'; const tx = await get(key, v => progress(v * .5)); if (!alive()) return null; if (!park) o.sfx?.unlock?.(); const step_ = async v => { if (v != null) progress(.5 + v * .4); if (v == null && hurry()) return; await new Promise(r => hurry() || document.hidden ? setTimeout(r, 0) : requestAnimationFrame(() => setTimeout(r, 0))); if (!alive()) throw 0; };
-  const light = matchMedia('(hover: none), (pointer: coarse)').matches || low(), A = createAct({ back: o.back, sfx: o.sfx, bg: '#05060a', fog: null, hold: true, aa: light }), FX = light ? film(A, { bloom: null, shadow: 1024, goal: 20.5 }) : picture(A, { bloom: I.bloom, samples: +Q.get('aa') || 2 }), { scene, camera, input, el, renderer } = A, { lite, touch } = FX; let dead = false, WD = null, cab = null; el.style.opacity = 0; el.style.transition = 'opacity .4s'; el.classList.add('under'); if (park) A.park(true);
+  const light = matchMedia('(hover: none), (pointer: coarse)').matches || low(), A = createAct({ back: o.back, sfx: o.sfx, bg: '#05060a', fog: null, hold: true, aa: light }), FX = light ? film(A, { bloom: null, shadow: 1024, goal: 20.5 }) : picture(A, { bloom: I.bloom, samples: +Q.get('aa') || (ultra() ? 4 : 2), ...(ultra() ? { shadow: 4096, more: 1.25, low: 1 } : {}) }), { scene, camera, input, el, renderer } = A, { lite, touch } = FX; let dead = false, WD = null, cab = null; el.style.opacity = 0; el.style.transition = 'opacity .4s'; el.classList.add('under'); if (park) A.park(true);
   try {
     WD = await world(A, FX, key, tx, { lite, pause: step_ }); const { T, P, WT } = WD, L = T.L, LAPS = +Q.get('laps') || I.laps, half = L / 2;
     const MK = (i, me) => lakeW ? boat(me ? {} : [{ hull: '#8c2b20', jacket: '#3a2c1c' }, { hull: '#2f5a74', jacket: '#5a5f38' }][i]) : rally(); await step_(null);
@@ -116,7 +117,7 @@ export async function wild(o, { key = 'inferno', progress = () => {}, alive = ()
     // ------------------------------------------------------------- every frame
     let inside = false, hudT = 0;
     function frame(real) {
-      const p = input.pressed; if (p.c || p.v) next(); if (p.r && phase === 'race') rescue(); if (p.p || p.escape) { hold = !hold; H.tip(hold ? 'বিরতি · <b>P</b> চাপলে আবার শুরু' : '', hold ? 999 : 0); snd.mute(hold); } if (hold) return; q = hands(); q.look = input.keys.has('b'); go(real);
+      if (PH.on) return; const p = input.pressed; if (p.f) return PH.open(); if (p.c || p.v) next(); if (p.r && phase === 'race') rescue(); if (p.p || p.escape) { hold = !hold; H.tip(hold ? 'বিরতি · <b>P</b> চাপলে আবার শুরু' : '', hold ? 999 : 0); snd.mute(hold); } if (hold) return; q = hands(); q.look = input.keys.has('b'); go(real);
     }
     function go(real) { const dt = real * slow; tick += real; if (phase === 'race' || phase === 'end' || phase === 'menu') sim(dt); else { me.th = phase === 'count' ? q.gas : 0; me.rpm += ((phase === 'count' && q.gas ? .5 + .25 * sin(tick * 7) : .14) - me.rpm) * min(1, real * 6); me.v = 0; } if (phase !== 'grid') events(dt); else if (WD.bomb) WD.bomb.tick(dt, () => {}, P);
       seat(me, my, dt, clamp(me.u * .75 + me.r * .25, -1, 1)); for (const f of others()) { seat(f.rig, f.m, dt, clamp(f.rig.r * .5, -1, 1)); f.m.set(f.rig, dt, camera.position); wheels(f.rig, dt, false); } wheels(me, dt, true); inside = eye(real); my.set(me, dt, inside ? null : camera.position); if (cab && inside) cab.tick(real, Object.assign(me, { wheel: clamp(me.u * .8 + me.r * .5, -1.1, 1.1) }), tick, { key: (max(0, dist(me)) / 1000).toFixed(2) + ' KM', next: sup ? round((((T.at.tunnel?.[0] ?? T.N) - me.i + T.N) % T.N) * T.ds / 10) * 10 + ' m' : '', bend: sign(T.lerp(T.K, T.w(me.i + 20))) || 1, dry: T.tun(me.i) > .5 }, renderer);
@@ -128,6 +129,12 @@ export async function wild(o, { key = 'inferno', progress = () => {}, alive = ()
       H.tick(real, me, { time: phase === 'grid' || phase === 'count' ? 0 : fin || now, dist: me.lap < 0 ? 0 : dist(me), prog: ((me.i / T.N) + 1) % 1, inside, others: foes.map(f => f.rig), rank, count: NR + 1, lap: me.lap + 1 }); if ((hudT += real) > .1) hudT = 0;
       const O = others().map(f => ({ d: hypot(f.rig.x - camera.position.x, f.rig.z - camera.position.z), rpm: f.rig.rpm })).sort((a, b) => a.d - b.d); snd.tick(real, me, { inside, slow, tun: sup ? T.tun(me.i) : 0, sea: hot ? 1 : lakeW ? .4 : key === 'sera' ? .12 : 0, rain: lakeW ? 0 : WEATHER.rain.value, wave, quake: quake + (hot ? .12 * (WD.vol.pow.value - .4) : 0), others: O }); void flash;
     }
+
+    // ------------------------------------------------------------- photo mode
+    let was_ = null; const PH = photoMode(A, { can: () => (phase === 'race' || phase === 'end') && !el.querySelector('.a-end'), place: (out, x, y, z) => off(me, x, y + (lakeW ? .5 : 0), z, out),
+      keep(p) { if (lakeW) { p.y = max(p.y, .5); return; } const o_ = T.locate(p.x, p.z, me.i), m = (T.wall ? T.wall(o_.i) : 8) - .7; if (abs(o_.d) > m) { const q_ = T.pose(o_.i + o_.f, sign(o_.d) * m); p.x = q_.x; p.z = q_.z; p.y += (abs(o_.d) - m) * .3; } },
+      open() { was_ = [hold, K.fn, K.t]; hold = true; snd.mute(true); H.tip('', 0); }, close() { [hold, K.fn, K.t] = was_; K.in = false; cut = true; snd.mute(hold); if (hold) go(1e-4); },
+      draw(_, soft, pose) { K.fn = () => { const o_ = pose(); K.p.copy(o_.p); K.l.copy(o_.l); K.f = o_.f; K.in = false; }; cut = true; eye(1e-4); my.set(me, 0, camera.position); for (const f of others()) f.m.set(f.rig, 0, camera.position); if (FX.U) { FX.U.k.value = 0; FX.U.hz.value.z = 0; FX.U.rn.value = 0; } WD.mirror(); }, save: side => FX.shot(side) });
 
     // ------------------------------------------------------------- the show
     const IN = 2.5, home = I.cams[0] === 'cabin', fly = t => { const tall = camera.aspect < .85, u = clamp(t / (home ? IN - .55 : IN), 0, 1), e = u * u * (3 - 2 * u), a = -mix(sup ? 2.5 : lakeW ? 2.2 : 2.35, 0, e), D = lakeW ? 7.4 : sup ? 5.9 : 5.6, w = tall ? 1.32 : 1, r = mix((lakeW ? 10 : sup ? 6.2 : 6.6) * (tall && lakeW ? w : 1), D * w, e * e) - (lakeW ? 0 : 1.1 * sin(e * PI)), yv = home ? 1.55 : (lakeW ? 3.3 : 1.95) * (tall ? 1.3 : 1);
@@ -152,7 +159,7 @@ export async function wild(o, { key = 'inferno', progress = () => {}, alive = ()
 
     // ------------------------------------------------------------- go
     A.setButtons([{ id: 'boost', label: 'বুস্ট', cls: 'blue' }, { id: 'brake', label: 'ব্রেক', cls: 'red' }, ...(lakeW ? [] : [{ id: 'hand', label: 'ড্রিফট' }])]); H.el.h.style.pointerEvents = 'auto'; H.el.h.onclick = () => next(); const hush = () => snd.mute(document.hidden); document.addEventListener('visibilitychange', hush); reset(); K.fn = fly; cut = true; let manual = false; A.loop(dt => { if (!manual) frame(dt); });
-    const kill = () => { dead = true; waits = []; document.removeEventListener('visibilitychange', hush); snd.stop(); FX.dispose(); cab?.dispose(); WD.dispose(); A.stop(); renderer.forceContextLoss(); };
+    const kill = () => { dead = true; PH.stop(); waits = []; document.removeEventListener('visibilitychange', hush); snd.stop(); FX.dispose(); cab?.dispose(); WD.dispose(); A.stop(); renderer.forceContextLoss(); };
     if (DEV) globalThis.wil = { A, FX, WD, me, foes, K, H, T, get my() { return my; }, swap, get cab() { return cab; }, snd, get phase() { return phase; }, set phase(v) { phase = v; }, get now() { return now; }, get rank() { return rank; }, set cam(v) { cam = v; cut = true; }, get cam() { return I.cams[cam]; }, rescue, finish, go, set manual(v) { manual = v; }, set q(v) { q = v; }, cut() { cut = true; }, jump(i, v = 0, d = 0) { const l = me.lap; me.put(i * T.ds, d, v); me.lap = max(0, l); foes.forEach((f, k) => { f.rig.lap = 0; f.put((i - 12 - k * 6) * T.ds, k ? 2 : -2); f.rig.v = v; f.rig.lap = me.lap; }); cut = true; }, get slow() { return slow; }, get ev() { return lastEv; }, reset };
     if (cab) cab.group.visible = true; { const m = WD.MR.on; WD.MR.on = false; go(.016); WD.MR.on = m; } await step_(null); await rehearse(A, FX, step_, WD.MR); if (cab) cab.group.visible = false; go(.016); FX.soft?.(true); FX.draw?.(); await step_(null); if (!alive()) { kill(); return null; } progress(1);
     // enter: the world comes alive behind the opening window; begin: the window is the whole screen now; leave: back to waiting
@@ -162,7 +169,7 @@ export async function wild(o, { key = 'inferno', progress = () => {}, alive = ()
       dress(c) { if (!dead && phase === 'menu') swap(c); },
       enter(p) { if (dead) return; clearTimeout(left); if (phase === 'menu') { phase = 'grid'; el.style.transition = 'opacity .15s'; el.style.opacity = 0; left = setTimeout(() => { el.style.transition = 'opacity .4s'; foes.forEach(f => { f.m.group.visible = true; }); G_.enter(p); if (began) FX.soft?.(.84); }, 160); return; } easy = p.rules !== 'quick'; swap(choice()); foes.forEach((f, i) => { f.pace = pace(i); }); me.help = easy ? 1 : .28; p.sfx?.unlock?.(); snd.stop(); snd = wildSound(p.sfx, sup ? 'inferno' : key); hold = false; cam = 0; K.roll = 0; H.tip('', 0); H.note(null); A.park(false); FX.soft?.(true); el.classList.add('under'); el.style.opacity = 1; play().catch(oops); },
       begin() { began = true; FX.soft?.(K.fn === fly ? .84 : false); el.classList.remove('under'); ready(); },
-      leave() { if (dead) return; began = false; turn++; waits = []; snd.stop(); snd = NOISE; el.classList.add('under'); el.style.opacity = 0; left = setTimeout(() => { A.park(true); reset(); foes.forEach(f => { f.m.group.visible = true; }); phase = 'grid'; K.fn = fly; K.t = 0; FX.soft?.(true); }, 420); } };
+      leave() { if (dead) return; PH.stop(); began = false; turn++; waits = []; snd.stop(); snd = NOISE; el.classList.add('under'); el.style.opacity = 0; left = setTimeout(() => { A.park(true); reset(); foes.forEach(f => { f.m.group.visible = true; }); phase = 'grid'; K.fn = fly; K.t = 0; FX.soft?.(true); }, 420); } };
     if (park) return G_; await new Promise(r => setTimeout(r, 30)); G_.enter(o); G_.begin(); return G_;
   } catch (e) { if (!dead) { FX.dispose(); WD?.dispose(); A.stop(); renderer.forceContextLoss(); } if (e === 0) return null; throw e; }
 }

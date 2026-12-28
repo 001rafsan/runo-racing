@@ -181,7 +181,7 @@ export function createIntro({ S, onCar, mode, show: film = null, rules: rules0 =
     await animate(v => { expansion = 1 - v; rush = Math.sin(v * PI); }, ms); rush = 0; expansion = 0; root.classList.remove('is-transitioning'); replay(root, 'mask-revealing'); revealContent(); busy = false; shotAt = performance.now();
   }
   async function play(n) { // n: match length of an online game
-    if (busy && open && changing && n == null) wanted = true; // pressed while the menu was still changing: goes in right after
+    if (busy && open && !leaving && (changing || !document.body.classList.contains('intro-ready')) && n == null) wanted = true; // pressed while the menu was still changing: goes in right after
     if (busy || !open) return false; busy = true; if (n && MODES[n] && n !== m) { m = n; render(); }
     leaving = true; onPlay(m); await expand(); if (!show) replay($('flash'), 'go'); (sound.gameOpen || sound.boom)(); S.home(0); onArrive(m); return true;
   }
@@ -254,7 +254,7 @@ export function createIntro({ S, onCar, mode, show: film = null, rules: rules0 =
     animate(v => { rush = 1.25 * (1 - v); glow = .9 + v * .1; }, 1300);
     $('preloader-count').classList.add('is-leaving'); $('floating-logo').classList.add('is-docked'); document.body.classList.add('preload-complete');
     setTimeout(() => $('preloader-count')?.remove(), 500); ready = true;
-    await wait(calm ? 0 : 60); await revealMask(); document.body.classList.add('intro-ready'); shotAt = performance.now(); busy = false; await wait(calm ? 0 : 120); revealContent(); catchUp();
+    await wait(calm ? 0 : 60); await revealMask(); document.body.classList.add('intro-ready'); shotAt = performance.now(); busy = false; await wait(calm ? 0 : 120); revealContent(); if (wanted) { wanted = false; play(); } else catchUp();
   }
   return { preload, show, back: back_, play, visit, home, setRules, get rules() { return rules; }, get size() { return m; }, get busy() { return busy; }, get open() { return open; }, refresh: () => open && render(), chip: () => { if (vibe && show && !news()) return; $('chip').textContent = news() || LOOK[rules][m].chip; } };
 }
