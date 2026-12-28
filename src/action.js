@@ -1,24 +1,26 @@
 // Opens a drive. The four worlds are separate pieces, so the menu stays light: three wild ones (wild.js) and the formula
-// race (race.js). The film in the menu's window goes on while the world is built, then the game fades in over it.
+// race (race.js), four big roads (ring.js). The film in the menu's window goes on while the world is built, then the game fades in over it.
 const WORLD = { 5: 'inferno', 6: 'jungle', 7: 'lake', 8: 'formula', 9: 'dhaka', 10: 'japan', 11: 'sera' }, menu = import.meta.glob('./menu/*', { query: '?url', import: 'default', eager: true }), pic = f => menu['./menu/' + f];
 import { WORLDS } from './meta.js';
+import { roadFiles } from './roadfiles.js';
 export const modes = WORLDS.map(w => w.n);
 export const show = {
   home: 'গ্যারেজ', label: 'গাড়ি:', level: 'স্তর',
   list: Object.fromEntries(WORLDS.map(({ n: m, ride: name }) => [m, { name, img: pic(WORLD[m] + '.webp'), film: pic(WORLD[m] + '.mp4') }])),
   cars: Object.keys(menu).filter(k => /\/car\d/.test(k)).sort().map(k => menu[k]),
 };
-const code = {}, load = f => code[f] ??= (f ? import('./race.js') : import('./wild.js')).catch(e => { delete code[f]; throw e; });
-const formula = m => WORLD[m] === 'formula' ? 1 : 0;
+// which file runs a world: 0 the wild ones, 1 the formula race, 2 the big roads
+const code = {}, load = f => code[f] ??= (f === 2 ? import('./ring.js') : f ? import('./race.js') : import('./wild.js')).catch(e => { delete code[f]; throw e; });
+const formula = m => WORLD[m] === 'formula' ? 1 : ['dhaka', 'japan', 'sera', 'jungle'].includes(WORLD[m]) ? 2 : 0;
 // the files of the chosen world come while the player looks at the menu; the others when they are chosen
 const pc = !matchMedia('(hover: none), (pointer: coarse)').matches, HD = ['wrock.webp', 'wsoil.webp', 'wmud.webp', 'flora.webp'], best = f => pc && HD.includes(f) ? f.replace('.webp', f[0] === 'f' ? '4.webp' : '2.webp') : f;
-const FILES = { inferno: ['super.glb', 'flora.webp', 'wrock.webp', 'wsoil.webp', 'wbark.webp', 'asphalt.jpg', 'sky_inferno.webp'], jungle: ['flora.webp', 'wrock.webp', 'wsoil.webp', 'wbark.webp', 'wmud.webp', 'sky_jungle.webp'], lake: ['flora.webp', 'wrock.webp', 'wsoil.webp', 'wbark.webp', 'sky_lake.webp'], dhaka: ['super.glb', 'flora.webp', 'wrock.webp', 'wsoil.webp', 'wbark.webp', 'asphalt.jpg', 'wconc.webp', 'crowd.webp', 'sky_dhaka.webp', 'sky_dhaka2.webp', 'sky_dhaka3.webp'], japan: ['super.glb', 'flora.webp', 'wrock.webp', 'wsoil.webp', 'wbark.webp', 'asphalt.jpg', 'wplast.webp', 'wtile.webp', 'wjwall.webp', 'crowd.webp', 'sky_japan.webp', 'sky_japan2.webp', 'sky_japan3.webp'], sera: ['super.glb', 'flora.webp', 'wrock.webp', 'wsoil.webp', 'wbark.webp', 'asphalt.jpg', 'wplast.webp', 'wclay.webp', 'wstone.webp', 'crowd.webp', 'sky_sera.webp', 'sky_sera2.webp'], formula: ['asphalt.jpg', 'asphalt_n.jpg', 'grass.jpg', 'gravel.jpg', 'gravel_n.jpg', 'sky.jpg', 'trees.webp', 'crowd.webp', 'env.hdr'] };
+const FILES = { inferno: ['super.glb', 'flora.webp', 'wrock.webp', 'wsoil.webp', 'wbark.webp', 'asphalt.jpg', 'sky_inferno.webp'], lake: ['flora.webp', 'wrock.webp', 'wsoil.webp', 'wbark.webp', 'sky_lake.webp'], formula: ['asphalt.jpg', 'asphalt_n.jpg', 'grass.jpg', 'gravel.jpg', 'gravel_n.jpg', 'sky.jpg', 'trees.webp', 'crowd.webp', 'env.hdr'] };
 const files = import.meta.glob('./real/*', { query: '?url', import: 'default', eager: true });
-export const early = m => { for (const f of [...(FILES[WORLD[m]] || []), ...(pc && +m !== 8 ? ['near.bin', 'near.webp', 'near_n.webp'] : [])]) fetch(files['./real/' + best(f)], { priority: 'low' }).then(r => r.blob()).catch(() => {}); };
+export const early = m => { if (formula(m) === 2) { for (const f of roadFiles(WORLD[m], !pc)) fetch(f, { priority: 'low' }).then(r => r.blob()).catch(() => {}); return; } for (const f of [...(FILES[WORLD[m]] || []), ...(pc && +m !== 8 ? ['near.bin', 'near.webp', 'near_n.webp'] : [])]) fetch(files['./real/' + best(f)], { priority: 'low' }).then(r => r.blob()).catch(() => {}); };
 // The chosen world is built in small steps behind the menu and then waits, asleep. One click, and it is simply there.
 // Phones with little memory only get the files early.
 const small = matchMedia('(hover: none), (pointer: coarse)').matches && (navigator.deviceMemory || 4) < 6 || navigator.deviceMemory < 4;
-let slot = null; const name = o => o.mode + (formula(o.mode) ? '|' + o.rules + o.char + o.name : '');
+let slot = null; const name = o => o.mode + (formula(o.mode) === 1 ? '|' + o.rules + o.char + o.name : '');
 // while the menu is open the finished world runs behind it, with the chosen car
 let window_ = null; const wake = () => {}, rest = () => {}; // behind the menu the full-HD film goes on; the finished world sleeps until the click
 export const car = c => slot?.game?.dress?.(c);
@@ -27,7 +29,7 @@ function build(o) {
   if (o.show && !window_) { window_ = o.show; window_.hook = v => v ? wake() : rest(); }
   const k = name(o); if (slot?.k === k) return slot; drop(); const s = slot = { k, live: true, hurry: false, v: 0, on: null, game: null }, f = formula(o.mode);
   const hooks = { key: WORLD[o.mode], park: true, alive: () => s.live, hurry: () => s.hurry, progress: v => { s.v = v; s.on?.(v); } };
-  s.job = load(f).then(g => s.live ? f ? g.race({ ...o, mode: o.rules !== 'quick' ? 2 : 4, rules: 'classic' }, hooks) : g.wild(o, hooks) : null).then(g => { if (!s.live) { g?.stop(); return null; } s.game = g; setTimeout(wake, 30); return g; }); s.job.catch(() => { if (slot === s) slot = null; }); return s;
+  s.job = load(f).then(g => s.live ? f === 2 ? g.ring(o, hooks) : f ? g.race({ ...o, mode: o.rules !== 'quick' ? 2 : 4, rules: 'classic' }, hooks) : g.wild(o, hooks) : null).then(g => { if (!s.live) { g?.stop(); return null; } s.game = g; setTimeout(wake, 30); return g; }); s.job.catch(() => { if (slot === s) slot = null; }); return s;
 }
 let inside = false; if (import.meta.env.DEV) globalThis.slot_ = () => slot;
 export const preload = (m, o) => { if (inside) return; if (!small && o) build(o).job.catch(() => {}); load(formula(m)).then(k => k.warm(WORLD[m])).catch(() => {}).then(() => o?.show?.free(m)); }; // the menu's film comes after the game's own files

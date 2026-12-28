@@ -1,8 +1,8 @@
 // RUNO as an app: works offline against the bots once opened. Pages come from the network first (always the newest
 // version when online); the build's files never change name-for-content, so they are served from the cache.
 // Works at the site root and under a sub-folder (GitHub Pages: /runo-no-mercy/) alike.
-const CACHE = 'runo-racing-v1', B = new URL(self.registration.scope).pathname, at = p => B + p.replace(/^\//, ''),
-  rel = u => '/' + u.pathname.slice(B.length), FILE = /^\/(assets|fonts|chars)\/|\.(png|webp|webmanifest)$/,
+const CACHE = 'runo-racing-v2', B = new URL(self.registration.scope).pathname, at = p => B + p.replace(/^\//, ''),
+  rel = u => '/' + u.pathname.slice(B.length), FILE = /^\/(assets|fonts|chars)\/|\.(png|webp|avif|bin|car|webmanifest)$/,
   SHELL = ['', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'mascots.webp'].map(at);
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil((async () => {

@@ -5,11 +5,11 @@ Seven 3D drives in the browser. Behind the menu a full-HD film of the chosen wor
 
 | World | Machine | What happens there |
 | --- | --- | --- |
-| Dhaka | supercar | flyover, metro line, lake road and the old town with rickshaws and Bengali shop signs; monsoon rain, evening sun, neon night; 2 laps, 3 rivals |
-| Japan | supercar | a mountain village, a row of red gates, cherry blossom, a tunnel, lantern streets; from day to a rainy night; 2 laps, 3 rivals |
-| Italy | supercar | a lake pass at sunset: stone villages, cypresses, vineyards, a tunnel; 2 laps, 3 rivals |
+| Dhaka | supercar | the airport road, the flyover, lake road, the metro line and the old town; a wet city from day to sunset; 2 laps of 5.6 km, 3 rivals |
+| Japan | supercar | an old capital, a cedar tunnel, a long bridge, a red valley, a city; cherry trees; 2 laps of 5.6 km, 3 rivals |
+| Italy | supercar | a lake pass at sunset, 8 km from gate to gate: tunnels, a high bridge, stone villages, the shore; 3 rivals |
 | Inferno | supercar | a wet coast road at dusk under an erupting volcano: rockfall, a giant wave, a jump over lava, a collapsing tunnel; 2 laps, 3 rivals |
-| Rally | rally car, from the driver's seat | a muddy road through a rainy jungle, a truss bridge by a waterfall; 2 laps against the clock for a medal |
+| Rally | rally car | rain forest, a red bridge, tea hills and a stony river; one lap of 5.6 km against the clock for a medal |
 | Lake | open boat with an outboard | clear green water between wooded hills, buoy gates that refill the boost; 1 lap, 2 rivals |
 | Formula | formula car | the RUNO Grand Prix: five red lights, 2.7 km with eight bends, slipstream and battery boost; 3 laps, 8 cars (6 on phones) |
 
@@ -34,7 +34,9 @@ A gamepad works too. The circuit, the teams, the cars and the names are invented
 | --- | --- |
 | `src/action.js` | which file runs which world, the menu's films and pictures |
 | `src/vibe.js`, `src/motif.js`, `src/show.js`, `src/garage.js` | the menu in the game's own mood, its moving picture, the four cars' numbers |
-| `src/wild.js` | the wild drives: controls, cameras, events, order, result |
+| `src/ring.js` | Dhaka, Japan, Italy and the rally: controls, cameras, laps, order, zones, result |
+| `src/rr/` | the picture engine of those four roads (from Strada); our circuits are in `src/rr/lands/ring-*.js` and `loop.js`, the road as numbers in `track.js` |
+| `src/wild.js` | the other wild drives: controls, cameras, events, order, result |
 | `src/wroute.js`, `src/wdrive.js` | the roads as numbers; how the machines and rivals move (no graphics) |
 | `src/wworld.js` with `wsky`, `wland`, `wwater`, `wflora`, `wset`, `wfx` | sky, land and wet road, mirror and waves, plants, buildings, volcano, lava, wave, spray |
 | `src/wtown.js`, `src/wbody.js` | Dhaka, the Japanese and the Italian towns; the four car bodies, paint and damage |
@@ -48,12 +50,18 @@ A gamepad works too. The circuit, the teams, the cars and the names are invented
 | `src/racehud.js`, `src/racesound.js`, `src/raceteam.js` | graphics, synthesised sound, teams and radio lines |
 | `src/engine.js`, `src/board.js`, `src/play.js` | the table version used by the online rooms on the server |
 
-The supercar starts from [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept)
+## Credit
+
+The look of Dhaka, Japan, Italy and the rally is built on **[Strada](https://github.com/Leonxlnx/Strada)** by Leonxlnx and the Strada contributors
+(MIT, see [LICENSE-STRADA.txt](LICENSE-STRADA.txt)): the renderer, the scenery, the cars and their surfaces. The closed circuits, the race, the driving,
+the rivals, the controls and the sound are ours. three.js is MIT, see [THREE-LICENSE.txt](THREE-LICENSE.txt).
+
+The Inferno supercar starts from [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept)
 (© Darmstadt Graphics Group GmbH, by Eric Chadwick, based on a CC0 model by Unity Fan), used under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: logos removed, geometry reduced, new paint, lights and wheels.
 The plants, rock, soil, mud and bark of the wild worlds are CC0 scans from [Poly Haven](https://polyhaven.com).
 
-All other cars, buildings, people and all sounds are made for this game. Surfaces, sky and trees start from CC0 photographs and scans:
+The other cars and buildings and all sounds are made for this game. Surfaces, sky and trees start from CC0 photographs and scans:
 [asphalt_track](https://polyhaven.com/a/asphalt_track), [gravel_floor](https://polyhaven.com/a/gravel_floor),
 [kloofendal_48d_partly_cloudy_puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky),
 [island_tree_01](https://polyhaven.com/a/island_tree_01), [island_tree_02](https://polyhaven.com/a/island_tree_02),
